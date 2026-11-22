@@ -1,67 +1,7 @@
--- MetBefore - textos (español por defecto, inglés para clientes en inglés)
+-- MetBefore - UI strings
 local ADDON, ns = ...
 
-local es = {
-    GOOD = "Guay",
-    BAD = "No volver",
-    NEUTRAL = "Neutral",
-    MENU_ADD = "Añadir nota",
-    MENU_EDIT = "Editar nota",
-    ALERT_TITLE = "MetBefore",
-    ALERT_GROUP = "En tu grupo:",
-    ALERT_REMINDER = "Recordatorio de nivel %d:",
-    ALERT_WHISPER = "Te ha susurrado:",
-    MET_TIMES = "Os habéis cruzado %d veces",
-    MET_ONCE = "Os habéis cruzado 1 vez",
-    LAST_SEEN = "Última vez: %s",
-    NO_NOTE = "(sin nota)",
-    EDITOR_TITLE_NEW = "Nueva nota",
-    EDITOR_TITLE_EDIT = "Editar nota",
-    EDITOR_NAME = "Personaje (Nombre o Nombre-Reino)",
-    EDITOR_STATUS = "¿Qué tal?",
-    EDITOR_NOTE = "Nota",
-    EDITOR_LEVEL = "Recordármelo al llegar a nivel (opcional)",
-    EDITOR_LEVEL_HINT = "Solo en este personaje",
-    SAVE = "Guardar",
-    DELETE = "Borrar",
-    CANCEL = "Cancelar",
-    LIST_TITLE = "MetBefore",
-    TAB_PEOPLE = "Mi lista",
-    TAB_RECENT = "Recientes",
-    FILTER_ALL = "Todos",
-    SEARCH = "Buscar...",
-    ADD_NEW = "Nueva",
-    EMPTY_LIST = "Aún no has apuntado a nadie.\nClic derecho sobre un jugador -> MetBefore, o escribe /mb add",
-    EMPTY_RECENT = "Aquí aparecerá la gente con la que vayas formando grupo,\npara que puedas apuntarla aunque ya se haya ido.",
-    RECENT_ADD = "Apuntar",
-    OPT_SOUND = "Sonido",
-    OPT_TOOLTIP = "Nota en tooltip",
-    OPT_NEUTRAL = "Avisar también de neutrales",
-    OPT_WHISPER = "Avisar en susurros",
-    COUNT = "%d apuntados  (%d guay, %d no volver)",
-    SAVED = "Guardado: %s",
-    REMOVED = "Borrado: %s",
-    NOT_FOUND = "No tienes apuntado a %s.",
-    NO_TARGET = "No tienes objetivo. Usa: /mb add Nombre nota",
-    INVALID_NAME = "Nombre no válido.",
-    LOADED = "cargado. Escribe |cffffff00/mb|r para abrir tu lista.",
-    HELP = {
-        "|cffffff00/mb|r  abre o cierra tu lista",
-        "|cffffff00/mb add [Nombre] [nota]|r  apuntar (sin nombre: tu objetivo)",
-        "|cffffff00/mb + Nombre nota|r  apuntar como guay",
-        "|cffffff00/mb - Nombre nota|r  apuntar como no volver",
-        "|cffffff00/mb del Nombre|r  borrar",
-        "|cffffff00/mb check|r  revisar ahora tu grupo",
-        "|cffffff00/mb test|r  ver un aviso de ejemplo",
-        "|cffffff00/mb reset pos|r  recolocar el aviso en su sitio",
-    },
-    TEST_NOTE_GOOD = "Al nivel 25 nos juntamos otra vez y le damos a Mazmorra X",
-    TEST_NOTE_BAD = "No volver a jugar con esta persona: falta al respeto a los principiantes",
-    DRAG_HINT = "Mayús + arrastrar para mover. Clic para cerrar.",
-    CLASS_LEVEL = "Nivel %s %s",
-}
-
-local en = {
+local L = {
     GOOD = "Cool",
     BAD = "Avoid",
     NEUTRAL = "Neutral",
@@ -121,8 +61,4 @@ local en = {
     CLASS_LEVEL = "Level %s %s",
 }
 
-local locale = GetLocale and GetLocale() or "esES"
-local L = (locale == "esES" or locale == "esMX") and es or en
--- Cualquier clave que falte cae en español
-if L ~= es then setmetatable(L, { __index = es }) end
 ns.L = L

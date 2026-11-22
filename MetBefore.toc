@@ -1,7 +1,6 @@
 ## Interface: 16001
 ## Title: |cff66ccffMetBefore|r
-## Notes: Apunta a la gente con la que juegas (guay / no volver) con una nota, y te avisa cuando vuelves a coincidir con ellos.
-## Notes-esES: Apunta a la gente con la que juegas (guay / no volver) con una nota, y te avisa cuando vuelves a coincidir con ellos.
+## Notes: Keep a note on the people you play with (cool / avoid) and get alerted when you group with them again.
 ## Author: DiegoLSdev
 ## Version: 1.0.0
 ## SavedVariables: MetBeforeDB

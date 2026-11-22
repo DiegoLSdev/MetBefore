@@ -1,10 +1,10 @@
--- MetBefore - núcleo: datos guardados, nombres, escaneo del grupo, recordatorios y comandos
+-- MetBefore - core: saved data, names, group scanning, reminders and slash commands
 local ADDON, ns = ...
 local L = ns.L
 
 local MB = {}
 ns.MB = MB
-_G.MetBefore = MB -- acceso público (para macros u otros addons)
+_G.MetBefore = MB -- public access (for macros or other addons)
 
 MB.version = "1.0.0"
 
@@ -28,7 +28,7 @@ local DEFAULTS = {
 local MAX_RECENT = 60
 
 ---------------------------------------------------------------------------
--- Utilidades
+-- Utilities
 ---------------------------------------------------------------------------
 local function trim(s)
     return (s and s:gsub("^%s+", ""):gsub("%s+$", "")) or ""
@@ -48,7 +48,7 @@ function MB:GetMyRealm()
     return realm
 end
 
--- Pone la primera letra en mayúscula (solo si es ASCII; los acentos se dejan como estén)
+-- Uppercases the first letter (ASCII only; accented letters are left as they are)
 local function capitalize(name)
     local first = name:sub(1, 1)
     if first:match("%l") then
@@ -57,7 +57,7 @@ local function capitalize(name)
     return name
 end
 
--- Convierte "fulanito", "Fulanito-Reino" o "Fulanito-Reino Largo" en (clave, nombre, reino)
+-- Turns "bob", "Bob-Realm" or "Bob-Long Realm" into (key, name, realm)
 function MB:Normalize(input)
     input = trim(input)
     input = input:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
@@ -68,7 +68,7 @@ function MB:Normalize(input)
     end
     name = trim(name)
     if name == "" or name:find("[%s%d]") then
-        return nil -- los nombres de WoW no llevan espacios ni números
+        return nil -- WoW names have no spaces or digits
     end
     realm = realm and trim(realm):gsub("[%s%-]", "") or ""
     if realm == "" then realm = self:GetMyRealm() end
@@ -77,7 +77,7 @@ function MB:Normalize(input)
     return key, name, realm
 end
 
--- Nombre completo de una unidad ("party1", "target", ...)
+-- Full name of a unit ("party1", "target", ...)
 function MB:UnitKey(unit)
     if not unit or not UnitExists(unit) or not UnitIsPlayer(unit) then return nil end
     local name, realm = UnitName(unit)
@@ -118,7 +118,7 @@ function MB:FormatDate(t)
     return date("%d/%m/%Y", t)
 end
 
--- Busca "nivel 25", "nv 25", "lvl 25", "level 25"... dentro de una nota
+-- Looks for "level 25", "lvl 25", "lv 25" (and Spanish "nivel 25", "nv 25") inside a note
 function MB:ParseLevel(note)
     if not note then return nil end
     local n = note:lower()
@@ -131,7 +131,7 @@ function MB:ParseLevel(note)
 end
 
 ---------------------------------------------------------------------------
--- Datos
+-- Data
 ---------------------------------------------------------------------------
 function MB:InitDB()
     MetBeforeDB = MetBeforeDB or {}
@@ -162,7 +162,7 @@ function MB:GetByName(input)
     return self:Get(self:Normalize(input or ""))
 end
 
--- Guarda (o actualiza) una persona. Devuelve la entrada o nil si el nombre no vale.
+-- Saves (or updates) a player. Returns the entry, or nil if the name is invalid.
 function MB:Save(input, status, note, remindLevel, info)
     local key, name, realm = self:Normalize(input or "")
     if not key then
@@ -184,7 +184,7 @@ function MB:Save(input, status, note, remindLevel, info)
         if e.remindLevel ~= remindLevel or e.remindFor ~= self.charKey then
             e.remindLevel = remindLevel
             e.remindFor = self.charKey
-            -- si ya tienes ese nivel no tiene sentido avisar
+            -- no point reminding if you are already that level
             if (UnitLevel("player") or 0) >= remindLevel then
                 self.charDB.reminded[key .. ":" .. remindLevel] = true
             else
@@ -195,7 +195,7 @@ function MB:Save(input, status, note, remindLevel, info)
         e.remindLevel, e.remindFor = nil, nil
     end
 
-    -- Completa clase/nivel si lo tenemos en los recientes
+    -- Fill in class/level from the recent list if we have it
     if not e.class then
         for _, r in ipairs(self.db.recent) do
             if r.key == key then
@@ -232,12 +232,12 @@ function MB:Counts()
     return total, good, bad
 end
 
--- Avisa a las ventanas de que algo ha cambiado
+-- Tells the windows that something changed
 function MB:Changed()
     if ns.List and ns.List.Refresh then ns.List:Refresh() end
 end
 
--- Copia clase/nivel/zona de una unidad a una entrada o al registro de recientes
+-- Reads class/level from a unit
 local function unitInfo(unit)
     local _, classFile = UnitClass(unit)
     local level = UnitLevel(unit)
@@ -258,9 +258,9 @@ function MB:AddRecent(key, name, realm, classFile, level)
 end
 
 ---------------------------------------------------------------------------
--- Escaneo del grupo
+-- Group scanning
 ---------------------------------------------------------------------------
-MB.inGroup = {}   -- clave -> true para quien ya está en el grupo actual (no repetir avisos)
+MB.inGroup = {}   -- key -> true for whoever is already in the current group (no repeated alerts)
 
 local function shouldAlert(self, e)
     return e.status == "good" or e.status == "bad" or (e.status == "neutral" and self.db.settings.alertNeutral)
@@ -276,8 +276,8 @@ function MB:GroupUnits()
     return units
 end
 
--- force = true: avisa de todos los apuntados del grupo aunque ya se hubiera avisado
--- quiet = true: solo anota quién está (al entrar al juego o tras /reload), sin avisar
+-- force = true: alert for every saved player in the group, even if already alerted
+-- quiet = true: only record who is there (on login or after /reload), no alert
 function MB:ScanGroup(force, quiet)
     if not self.db then return end
     local units = self:GroupUnits()
@@ -314,7 +314,7 @@ function MB:ScanGroup(force, quiet)
     self.inGroup = now
 
     if #found > 0 then
-        -- primero los "no volver", luego los guay
+        -- "avoid" first, then "cool"
         table.sort(found, function(a, b)
             if a.status ~= b.status then return a.status == "bad" end
             return a.name < b.name
@@ -325,7 +325,7 @@ function MB:ScanGroup(force, quiet)
     return found
 end
 
--- Muestra el aviso en pantalla, en el chat y con sonido
+-- Shows the alert on screen, in chat and with a sound
 function MB:Notify(header, entries, extraLine)
     local worst = "neutral"
     for _, e in ipairs(entries) do
@@ -350,7 +350,7 @@ function MB:Notify(header, entries, extraLine)
 end
 
 ---------------------------------------------------------------------------
--- Recordatorios por nivel
+-- Level reminders
 ---------------------------------------------------------------------------
 function MB:CheckReminders(level)
     level = level or UnitLevel("player") or 0
@@ -373,7 +373,7 @@ function MB:CheckReminders(level)
 end
 
 ---------------------------------------------------------------------------
--- Susurros
+-- Whispers
 ---------------------------------------------------------------------------
 MB.whisperSeen = {}
 function MB:OnWhisper(sender)
@@ -387,7 +387,7 @@ function MB:OnWhisper(sender)
 end
 
 ---------------------------------------------------------------------------
--- Comandos
+-- Slash commands
 ---------------------------------------------------------------------------
 function MB:TargetName()
     if UnitIsPlayer("target") then
@@ -431,23 +431,23 @@ function MB:Slash(msg)
 
     if cmd == "" then
         if ns.List then ns.List:Toggle() end
-    elseif cmd == "add" or cmd == "nuevo" or cmd == "new" or cmd == "nota" then
+    elseif cmd == "add" or cmd == "new" then
         if rest == "" then
             self:OpenEditor(self:TargetName())
         else
             local name, note = splitNameNote(rest)
             self:OpenEditor(name, nil, note)
         end
-    elseif cmd == "+" or cmd == "good" or cmd == "guay" then
+    elseif cmd == "+" or cmd == "good" or cmd == "cool" then
         self:QuickSave("good", rest)
-    elseif cmd == "-" or cmd == "bad" or cmd == "mal" then
+    elseif cmd == "-" or cmd == "bad" or cmd == "avoid" then
         self:QuickSave("bad", rest)
-    elseif cmd == "del" or cmd == "borrar" or cmd == "remove" then
+    elseif cmd == "del" or cmd == "delete" or cmd == "remove" then
         local key = self:Normalize(rest ~= "" and rest or (self:TargetName() or ""))
         if not (key and self:Delete(key)) then
             self:Print(string.format(L.NOT_FOUND, rest))
         end
-    elseif cmd == "check" or cmd == "grupo" then
+    elseif cmd == "check" then
         self:ScanGroup(true)
     elseif cmd == "test" then
         local fake = {
@@ -460,7 +460,7 @@ function MB:Slash(msg)
     elseif cmd == "reset" and rest:lower() == "pos" then
         self.db.settings.alertPos = nil
         if ns.Alert then ns.Alert:ResetPosition() end
-    elseif cmd == "help" or cmd == "ayuda" or cmd == "?" then
+    elseif cmd == "help" or cmd == "?" then
         for _, line in ipairs(L.HELP) do self:Print(line) end
     else
         local e = self:GetByName(msg)
@@ -477,7 +477,7 @@ SLASH_METBEFORE2 = "/metbefore"
 SlashCmdList["METBEFORE"] = function(msg) MB:Slash(msg or "") end
 
 ---------------------------------------------------------------------------
--- Eventos
+-- Events
 ---------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
 MB.eventFrame = ev
@@ -489,7 +489,7 @@ ev:RegisterEvent("CHAT_MSG_WHISPER")
 
 local scanPending = false
 local function scheduleScan()
-    -- los datos del grupo llegan en ráfagas: esperamos un momento y escaneamos una sola vez
+    -- roster events come in bursts: wait a moment and scan only once
     if scanPending then return end
     scanPending = true
     C_Timer.After(1, function()
@@ -507,7 +507,7 @@ ev:SetScript("OnEvent", function(_, event, ...)
         end
     elseif event == "PLAYER_LOGIN" then
         MB:Print(L.LOADED)
-        -- al entrar ya en grupo (o tras /reload) no avisamos de nuevo: solo apuntamos quién está
+        -- logging in while grouped (or after /reload) doesn't alert again: just record who is there
         C_Timer.After(3, function()
             MB:ScanGroup(false, true)
             MB.ready = true

@@ -1,4 +1,4 @@
--- MetBefore - muestra tu nota en el tooltip al pasar el ratón por encima de un jugador
+-- MetBefore - shows your note in the tooltip when hovering a player
 local ADDON, ns = ...
 local L = ns.L
 local MB = ns.MB
@@ -8,12 +8,12 @@ local function addLines(tooltip)
     if not tooltip or not tooltip.GetUnit then return end
     local _, unit = tooltip:GetUnit()
     if not unit then
-        -- algunos marcos no pasan la unidad; probamos con el ratón
+        -- some frames don't pass the unit; fall back to mouseover
         if UnitExists("mouseover") then unit = "mouseover" else return end
     end
     local e = MB:GetByUnit(unit)
     if not e then return end
-    -- evita duplicar la línea si el tooltip se refresca
+    -- avoid adding the lines twice if the tooltip refreshes
     if tooltip.metBeforeKey == e and tooltip:IsShown() and tooltip.metBeforeDone then return end
 
     local s = MB.STATUS[e.status] or MB.STATUS.neutral

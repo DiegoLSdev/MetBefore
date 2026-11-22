@@ -1,4 +1,4 @@
--- MetBefore - ventana para añadir o editar una nota
+-- MetBefore - add / edit note window
 local ADDON, ns = ...
 local L = ns.L
 local MB = ns.MB
@@ -45,12 +45,12 @@ local function save()
     local input = MB.trim(frame.nameBox:GetText())
     local note = MB.trim(frame.noteBox:GetText())
     local lvl = tonumber(frame.levelBox:GetText())
-    -- un recordatorio puesto desde otro personaje no se borra al editar desde este
+    -- a reminder set from another character is kept when editing from this one
     local existing = frame.originalKey and MB.db.players[frame.originalKey]
     local keep = (not lvl and existing and existing.remindFor and existing.remindFor ~= MB.charKey) and "keepLevel" or nil
     local e, key = MB:Save(input, frame.status or "neutral", note, lvl, keep)
     if not e then return end
-    -- si se ha cambiado el nombre de una entrada existente, se borra la antigua
+    -- if an existing entry was renamed, remove the old one
     if frame.originalKey and frame.originalKey ~= key then
         local old = MB.db.players[frame.originalKey]
         if old then
@@ -78,7 +78,7 @@ local function build()
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     if frame.SetBackdrop then frame:SetBackdrop(backdrop) end
-    tinsert(UISpecialFrames, "MetBeforeEditor") -- Esc cierra
+    tinsert(UISpecialFrames, "MetBeforeEditor") -- Esc closes
 
     frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     frame.title:SetPoint("TOP", 0, -18)
@@ -86,7 +86,7 @@ local function build()
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -6, -6)
 
-    -- Nombre
+    -- Name
     local nameLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     nameLabel:SetPoint("TOPLEFT", 24, -48)
     nameLabel:SetText(L.EDITOR_NAME)
@@ -101,7 +101,7 @@ local function build()
     nameBox:SetScript("OnEscapePressed", function() frame:Hide() end)
     frame.nameBox = nameBox
 
-    -- Estado
+    -- Status
     local statusLabel = label(frame, L.EDITOR_STATUS, nameBox, -6, -10)
     frame.statusButtons = {}
     local prev
@@ -124,7 +124,7 @@ local function build()
         prev = btn
     end
 
-    -- Nota (varias líneas)
+    -- Note (multi-line)
     local noteLabel = label(frame, L.EDITOR_NOTE, frame.statusButtons.good, 0, -10)
     local noteBg = CreateFrame("Frame", nil, frame, BT)
     noteBg:SetSize(312, 80)
@@ -144,12 +144,12 @@ local function build()
     noteBox:SetScript("OnEscapePressed", function() frame:Hide() end)
     noteBox:SetScript("OnTabPressed", function() frame.levelBox:SetFocus() end)
     noteBox:SetScript("OnEnterPressed", function(self)
-        -- Intro guarda; Mayús + Intro hace salto de línea
+        -- Enter saves; Shift + Enter adds a new line
         if IsShiftKeyDown() then self:Insert("\n") else save() end
     end)
     noteBox:SetScript("OnTextChanged", function(self, userInput)
         if not userInput then return end
-        -- si la nota dice "nivel 25", rellenamos el recordatorio solo
+        -- if the note says "level 25", fill in the reminder automatically
         if frame.levelAuto or MB.trim(frame.levelBox:GetText()) == "" then
             local lvl = MB:ParseLevel(self:GetText())
             if lvl then
@@ -164,7 +164,7 @@ local function build()
     noteBg:SetScript("OnMouseDown", function() noteBox:SetFocus() end)
     frame.noteBox = noteBox
 
-    -- Recordatorio de nivel
+    -- Level reminder
     local levelLabel = label(frame, L.EDITOR_LEVEL, noteBg, 0, -10)
     local levelBox = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
     levelBox:SetSize(40, 22)
@@ -182,7 +182,7 @@ local function build()
     levelHint:SetPoint("LEFT", levelBox, "RIGHT", 10, 0)
     levelHint:SetText(L.EDITOR_LEVEL_HINT)
 
-    -- Botones
+    -- Buttons
     local saveBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     saveBtn:SetSize(96, 24)
     saveBtn:SetPoint("BOTTOMRIGHT", -22, 20)
@@ -208,7 +208,7 @@ local function build()
     frame:Hide()
 end
 
--- input: nombre (opcional). status/note: valores iniciales (opcionales)
+-- input: name (optional). status/note: initial values (optional)
 function Editor:Open(input, status, note)
     if not frame then build() end
     local key = input and MB:Normalize(input)

@@ -1,4 +1,4 @@
--- MetBefore - aviso en pantalla
+-- MetBefore - on-screen alert
 local ADDON, ns = ...
 local L = ns.L
 local MB = ns.MB

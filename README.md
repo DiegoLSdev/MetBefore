@@ -1,57 +1,65 @@
 # MetBefore
 
-**Ya nos conocíamos.** Un addon para WoW Forever que te deja apuntar a la gente con la que juegas, con una nota, y te avisa cuando vuelves a coincidir con ella.
+**We've met before.** A WoW Forever addon that lets you keep a note on the people you play with, and warns you when you run into them again.
 
-- 👍 **Guay**: "Al nivel 25 nos juntamos otra vez y le damos a la mazmorra X"
-- 👎 **No volver**: "Falta al respeto a los principiantes"
-- ⚪ **Neutral**: solo una nota
+- 👍 **Cool**: "At level 25 we meet again and run dungeon X"
+- 👎 **Avoid**: "Rude to new players"
+- ⚪ **Neutral**: just a note
 
-Sin agregar a nadie de amigo y sin acabar con mil contactos que no sabes quiénes eran.
+No need to add anyone as a friend, and no more friend lists full of people you can't remember.
 
-## Qué hace
+## Features
 
-- **Aviso al formar grupo.** Cuando alguien de tu lista entra en tu grupo (o tú en el suyo), sale un aviso en pantalla con su nota y suena un sonido: alerta de banda si es un "no volver", aviso suave si es alguien guay. También queda escrito en el chat.
-- **Nota en el tooltip.** Al pasar el ratón por encima de alguien apuntado, ves su nota.
-- **Clic derecho → MetBefore.** En el retrato, el chat o el grupo: *Añadir nota*, *+ Guay* o *- No volver*.
-- **Recordatorios por nivel.** Si la nota dice "nivel 25" (o "lvl 25", "nv 25"...), el recordatorio se rellena solo, y al llegar a ese nivel te avisa de con quién habías quedado. Solo salta en el personaje con el que lo pusiste.
-- **Recientes.** Guarda la gente con la que has ido formando grupo (los últimos 60), para que puedas apuntar a alguien aunque ya se haya ido.
-- **Aviso por susurro.** Si alguien de tu lista te susurra, te lo recuerda (una vez por sesión).
-- **Cuenta los encuentros.** "Os habéis cruzado 3 veces · Última vez: 22/11/2026 (Minas Brazanegra)".
-- La lista es **la misma para todos tus personajes** y es **privada**: nadie del grupo sabe que lo tienes apuntado.
+- **Group alert.** When someone from your list joins your group (or you join theirs), an on-screen alert shows their note and plays a sound: a raid warning for "avoid", a softer sound for "cool". It is also printed in chat.
+- **Tooltip note.** Hover a saved player to see your note.
+- **Right-click → MetBefore.** On unit frames, chat names or the group: *Add note*, *+ Cool* or *- Avoid*.
+- **Level reminders.** If the note says "level 25" (or "lvl 25", "lv 25"), the reminder is filled in automatically, and when you reach that level you get a reminder of who you planned to group with. It only fires on the character that set it.
+- **Recent.** Keeps the last 60 people you grouped with, so you can save someone even after they've left.
+- **Whisper alert.** If someone from your list whispers you, you get a reminder (once per session).
+- **Encounter count.** "You've met 3 times · Last time: 22/11/2026 (Blackrock Depths)".
+- Your list is **shared across all your characters** and **private**: nobody in the group knows you saved them.
 
-## Comandos
+## Commands
 
-| Comando | Qué hace |
+| Command | What it does |
 |---|---|
-| `/mb` | Abre o cierra tu lista |
-| `/mb add [Nombre] [nota]` | Abre el editor (sin nombre usa tu objetivo) |
-| `/mb + Nombre nota` | Apunta como guay al momento |
-| `/mb - Nombre nota` | Apunta como no volver al momento |
-| `/mb del Nombre` | Borra |
-| `/mb check` | Revisa ahora tu grupo |
-| `/mb test` | Muestra un aviso de ejemplo |
-| `/mb reset pos` | Devuelve el aviso a su sitio |
-| `/mb Nombre` | Escribe en el chat lo que tienes de esa persona |
+| `/mb` | Toggle your list |
+| `/mb add [Name] [note]` | Open the editor (no name: uses your target) |
+| `/mb + Name note` | Save as cool right away |
+| `/mb - Name note` | Save as avoid right away |
+| `/mb del Name` | Delete |
+| `/mb check` | Check your current group |
+| `/mb test` | Show a sample alert |
+| `/mb reset pos` | Move the alert back to its default place |
+| `/mb Name` | Print what you have on that player |
 
-El aviso se mueve con **Mayús + arrastrar**. Clic lo cierra; clic derecho lo cierra y abre la lista.
+Move the alert with **Shift + drag**. Click closes it; right-click closes it and opens your list.
 
-En el editor, **Intro** guarda y **Mayús + Intro** hace un salto de línea.
+In the editor, **Enter** saves and **Shift + Enter** adds a new line.
 
-## Instalación
+## Installation
 
-1. Cierra WoW Forever.
-2. Copia la carpeta `MetBefore` en `_forever_\Interface\AddOns\`. Debe quedar así:
+1. Close WoW Forever.
+2. Copy the `MetBefore` folder into `_forever_\Interface\AddOns\`. It should look like:
    `_forever_\Interface\AddOns\MetBefore\MetBefore.toc`
-3. Abre el juego y comprueba en la lista de AddOns que MetBefore está activado.
-4. Escribe `/mb test` para ver cómo es el aviso.
+3. Start the game and check that MetBefore is enabled in the AddOns list.
+4. Type `/mb test` to see what the alert looks like.
 
-Si el juego lo marca como desactualizado, activa "Cargar addons desactualizados".
+If the game marks it as out of date, enable "Load out of date AddOns".
 
-## Límites
+## Limitations
 
-- Un addon solo ve **nombre y reino**. Si alguien juega con otro personaje o se cambia el nombre, no hay forma de saberlo.
-- Sin tenerlo de amigo, el juego no deja saber si alguien está conectado: el aviso salta cuando coincidís (grupo, susurro o ratón encima).
+- An addon only sees **name and realm**. If someone plays an alt or renames their character, there is no way to know.
+- Without being friends, the game doesn't tell an addon whether someone is online: the alert fires when you cross paths (group, whisper or mouseover).
 
-## Licencia
+## Development
 
-MIT. Mira [LICENSE](LICENSE).
+Tests run outside the game with Lua 5.1 and simple API stubs:
+
+```
+lua5.1 tests/run.lua .
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE).

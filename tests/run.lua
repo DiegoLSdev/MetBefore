@@ -10,75 +10,75 @@ end
 local MB = ns.MB
 local ev = MB.eventFrame
 local function fire(e, ...) ev._scripts.OnEvent(ev, e, ...) end
-local function check(c, msg) if not c then error("FALLO: " .. msg, 2) end print("OK  " .. msg) end
+local function check(c, msg) if not c then error("FAIL: " .. msg, 2) end print("OK  " .. msg) end
 
 fire("ADDON_LOADED", "MetBefore")
 fire("PLAYER_LOGIN"); RUN_TIMERS()
-check(MetBeforeDB and MetBeforeDB.players, "DB creada")
+check(MetBeforeDB and MetBeforeDB.players, "DB created")
 
--- Normalización
-check(MB:Normalize("fulanito") == "fulanito-forever", "nombre corto -> clave con reino")
-check(select(2, MB:Normalize("fulanito")) == "Fulanito", "mayúscula inicial")
-check(MB:Normalize("Fulanito-Otro Reino") == "fulanito-otroreino", "reino con espacio")
-check(MB:Normalize("dos palabras") == nil, "nombre con espacio no vale")
-check(MB:Normalize("Ñandú") ~= nil, "nombre con tilde vale")
-check(MB:ParseLevel("Al nivel 25 nos juntamos") == 25, "lee 'nivel 25'")
-check(MB:ParseLevel("lvl30 strat") == 30, "lee 'lvl30'")
-check(MB:ParseLevel("tanque bueno") == nil, "sin nivel")
+-- Name normalization
+check(MB:Normalize("fulanito") == "fulanito-forever", "short name -> key with realm")
+check(select(2, MB:Normalize("fulanito")) == "Fulanito", "first letter uppercased")
+check(MB:Normalize("Fulanito-Otro Reino") == "fulanito-otroreino", "realm with a space")
+check(MB:Normalize("dos palabras") == nil, "name with a space is rejected")
+check(MB:Normalize("Ñandú") ~= nil, "accented name is accepted")
+check(MB:ParseLevel("Al nivel 25 nos juntamos") == 25, "reads 'nivel 25'")
+check(MB:ParseLevel("lvl30 strat") == 30, "reads 'lvl30'")
+check(MB:ParseLevel("tanque bueno") == nil, "no level")
 
--- Comandos rápidos
-SlashCmdList.METBEFORE("+ Jainita Al nivel 25 nos juntamos otra vez")
+-- Quick commands
+SlashCmdList.METBEFORE("+ Jainita Meet again at level 25")
 local j = MB:GetByName("jainita")
-check(j and j.status == "good" and j.remindLevel == 25, "/mb + guarda guay con recordatorio 25")
-SlashCmdList.METBEFORE("- Thrallito falta al respeto a los principiantes")
-check(MB:GetByName("Thrallito").status == "bad", "/mb - guarda no volver")
+check(j and j.status == "good" and j.remindLevel == 25, "/mb + saves cool with level 25 reminder")
+SlashCmdList.METBEFORE("- Thrallito rude to new players")
+check(MB:GetByName("Thrallito").status == "bad", "/mb - saves avoid")
 
--- Grupo: entra Thrallito y alguien desconocido
+-- Group: Thrallito and a stranger join
 UNITS.party1 = { name = "Thrallito", level = 21, class = "WARRIOR" }
 UNITS.party2 = { name = "Random", level = 20, class = "MAGE" }
 SOUNDS = {}
 fire("GROUP_ROSTER_UPDATE"); fire("GROUP_ROSTER_UPDATE"); RUN_TIMERS()
-check(#SOUNDS == 1 and SOUNDS[1] == 8959, "aviso con sonido de alerta (una sola vez por ráfaga)")
-check(MB:GetByName("Thrallito").met == 1 and MB:GetByName("Thrallito").class == "WARRIOR", "cuenta encuentro y guarda clase")
-check(#MetBeforeDB.recent == 2, "recientes guardados")
-check(MetBeforeAlert and MetBeforeAlert:IsShown(), "ventana de aviso visible")
+check(#SOUNDS == 1 and SOUNDS[1] == 8959, "alert with warning sound (once per burst)")
+check(MB:GetByName("Thrallito").met == 1 and MB:GetByName("Thrallito").class == "WARRIOR", "counts the encounter and stores class")
+check(#MetBeforeDB.recent == 2, "recent players stored")
+check(MetBeforeAlert and MetBeforeAlert:IsShown(), "alert frame visible")
 
--- Otro update con la misma gente: no repite
+-- Another update with the same people: no repeat
 SOUNDS = {}
 fire("GROUP_ROSTER_UPDATE"); RUN_TIMERS()
-check(#SOUNDS == 0, "no repite aviso con la misma gente")
+check(#SOUNDS == 0, "no repeat alert for the same people")
 
--- Entra Jainita
+-- Jainita joins
 UNITS.party3 = { name = "Jainita", level = 24, class = "MAGE" }
 fire("GROUP_ROSTER_UPDATE"); RUN_TIMERS()
-check(#SOUNDS == 1 and SOUNDS[1] == 8960, "aviso guay con sonido suave")
+check(#SOUNDS == 1 and SOUNDS[1] == 8960, "cool alert with soft sound")
 
--- Salir del grupo y volver
+-- Leave the group and regroup
 UNITS.party1, UNITS.party2, UNITS.party3 = nil, nil, nil
 fire("GROUP_ROSTER_UPDATE"); RUN_TIMERS()
 UNITS.party1 = { name = "Thrallito", level = 22, class = "WARRIOR" }
 SOUNDS = {}
 fire("GROUP_ROSTER_UPDATE"); RUN_TIMERS()
-check(#SOUNDS == 1 and MB:GetByName("Thrallito").met == 2, "vuelve a avisar en un grupo nuevo")
+check(#SOUNDS == 1 and MB:GetByName("Thrallito").met == 2, "alerts again in a new group")
 
--- /reload estando en grupo: no avisa
+-- /reload while grouped: no alert
 MB.inGroup = {}; MB.ready = false; SOUNDS = {}
 fire("PLAYER_LOGIN"); fire("GROUP_ROSTER_UPDATE"); RUN_TIMERS()
-check(#SOUNDS == 0, "tras /reload no repite aviso")
+check(#SOUNDS == 0, "no repeat alert after /reload")
 
--- Recordatorio de nivel
+-- Level reminder
 SOUNDS = {}
 UNITS.player.level = 25
 fire("PLAYER_LEVEL_UP", 25); RUN_TIMERS()
-check(#SOUNDS == 1, "recordatorio al llegar a nivel 25")
+check(#SOUNDS == 1, "reminder when reaching level 25")
 fire("PLAYER_LEVEL_UP", 26); RUN_TIMERS()
-check(#SOUNDS == 1, "el recordatorio no se repite")
+check(#SOUNDS == 1, "reminder does not repeat")
 
--- Susurro
+-- Whisper
 SOUNDS = {}
 fire("CHAT_MSG_WHISPER", "hola", "Thrallito-Forever")
 fire("CHAT_MSG_WHISPER", "hola", "Thrallito-Forever")
-check(#SOUNDS == 1, "aviso por susurro, una vez por sesión")
+check(#SOUNDS == 1, "whisper alert, once per session")
 
 -- Tooltip
 UNITS.mouseover = UNITS.party1
@@ -86,63 +86,63 @@ local tt = setmetatable({ lines = {}, GetUnit = function() return "Thrallito", "
   AddLine = function(s, l) s.lines[#s.lines + 1] = l end, Show = function() end, IsShown = function() return true end }, {})
 GameTooltip = tt
 TOOLTIP_HOOK(tt)
-check(#tt.lines >= 2 and tt.lines[2]:find("principiantes"), "nota en el tooltip")
+check(#tt.lines >= 2 and tt.lines[2]:find("new players"), "note in tooltip")
 
--- Menú de clic derecho
+-- Right-click menu
 local items = {}
 local root = { CreateDivider = function() end, CreateTitle = function(_, t) items[#items + 1] = t end,
   CreateButton = function(_, t, f) items[#items + 1] = t; items.fn = items.fn or f end }
 MENU_HOOKS.MENU_UNIT_PARTY(nil, root, { unit = "party1" })
-check(#items == 2, "menú: editar nota para quien ya está apuntado")
+check(#items == 2, "menu: edit note for a saved player")
 items = {}
-MENU_HOOKS.MENU_UNIT_PLAYER(nil, root, { name = "Nuevo", server = nil })
-check(#items == 4, "menú: añadir / guay / no volver para alguien nuevo")
+MENU_HOOKS.MENU_UNIT_PLAYER(nil, root, { name = "Newbie", server = nil })
+check(#items == 4, "menu: add / cool / avoid for a new player")
 items.fn()
-check(MetBeforeEditor:IsShown() and MetBeforeEditor.nameBox:GetText() == "Nuevo", "el menú abre el editor con el nombre")
+check(MetBeforeEditor:IsShown() and MetBeforeEditor.nameBox:GetText() == "Newbie", "menu opens the editor with the name")
 items = {}
 MENU_HOOKS.MENU_UNIT_PLAYER(nil, root, { unit = "player" })
-check(#items == 0, "menú: nada sobre uno mismo")
+check(#items == 0, "menu: nothing on yourself")
 
--- Editor: guardar con nota que incluye nivel
+-- Editor: save a note that mentions a level
 local ed = MetBeforeEditor
-ed.noteBox:SetText("Buen heal, repetir a nivel 30")
+ed.noteBox:SetText("Great healer, group again at level 30")
 ed.noteBox._scripts.OnTextChanged(ed.noteBox, true)
-check(ed.levelBox:GetText() == "30", "el editor rellena el nivel desde la nota")
+check(ed.levelBox:GetText() == "30", "editor fills the level from the note")
 ed.statusButtons.good._scripts.OnClick()
 ed.noteBox._scripts.OnEnterPressed(ed.noteBox)
-local n = MB:GetByName("Nuevo")
-check(n and n.status == "good" and n.remindLevel == 30 and not ed:IsShown(), "el editor guarda y se cierra")
+local n = MB:GetByName("Newbie")
+check(n and n.status == "good" and n.remindLevel == 30 and not ed:IsShown(), "editor saves and closes")
 
--- Editor: renombrar
-MB:OpenEditor("Nuevo")
-ed.nameBox:SetText("Nuevito")
+-- Editor: rename
+MB:OpenEditor("Newbie")
+ed.nameBox:SetText("Newbro")
 ed.levelBox:SetText("")
 ed.levelBox._scripts.OnEnterPressed()
-check(MB:GetByName("Nuevo") == nil and MB:GetByName("Nuevito"), "renombrar mueve la entrada")
+check(MB:GetByName("Newbie") == nil and MB:GetByName("Newbro"), "rename moves the entry")
 
--- Lista
+-- List
 SlashCmdList.METBEFORE("")
-check(MetBeforeList:IsShown(), "/mb abre la lista")
+check(MetBeforeList:IsShown(), "/mb opens the list")
 local L = MetBeforeList
 local shown = 0; for _, r in ipairs(L.rows) do if r:IsShown() then shown = shown + 1 end end
-check(shown == 3, "la lista muestra 3 personas")
+check(shown == 3, "list shows 3 players")
 L.filters.bad._scripts.OnClick(); shown = 0; for _, r in ipairs(L.rows) do if r:IsShown() then shown = shown + 1 end end
-check(shown == 1, "filtro no volver")
+check(shown == 1, "avoid filter")
 L.filters.all._scripts.OnClick()
-L.search:SetText("principi"); L.search._scripts.OnTextChanged(L.search)
+L.search:SetText("new pla"); L.search._scripts.OnTextChanged(L.search)
 shown = 0; for _, r in ipairs(L.rows) do if r:IsShown() then shown = shown + 1 end end
-check(shown == 1, "buscar en las notas")
+check(shown == 1, "search inside notes")
 L.search:SetText(""); L.search._scripts.OnTextChanged(L.search)
 L.tabs.recent._scripts.OnClick()
 shown = 0; for _, r in ipairs(L.rows) do if r:IsShown() then shown = shown + 1 end end
-check(shown == 3, "pestaña recientes (Thrallito, Random, Jainita)")
+check(shown == 3, "recent tab (Thrallito, Random, Jainita)")
 L.checks[1]._checked = false; L.checks[1]._scripts.OnClick(L.checks[1])
-check(MetBeforeDB.settings.sound == false, "casilla de sonido guarda la opción")
+check(MetBeforeDB.settings.sound == false, "sound checkbox saves the setting")
 
--- Borrar
-SlashCmdList.METBEFORE("del Nuevito")
-check(MB:GetByName("Nuevito") == nil, "/mb del borra")
+-- Delete
+SlashCmdList.METBEFORE("del Newbro")
+check(MB:GetByName("Newbro") == nil, "/mb del deletes")
 SlashCmdList.METBEFORE("test")
 SlashCmdList.METBEFORE("help")
 SlashCmdList.METBEFORE("jainita")
-print("\nTODO OK")
+print("\nALL OK")

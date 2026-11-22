@@ -1,11 +1,11 @@
-# Cambios
+# Changelog
 
 ## 1.0.0
-- Lista de jugadores con estado (guay / no volver / neutral) y nota, compartida entre tus personajes.
-- Aviso en pantalla, en el chat y con sonido cuando alguien de tu lista entra en tu grupo.
-- Nota en el tooltip del jugador.
-- Opción en el menú de clic derecho.
-- Recordatorios por nivel (se rellenan solos si la nota dice "nivel 25").
-- Pestaña de recientes con la gente con la que has formado grupo.
-- Aviso cuando alguien de tu lista te susurra.
-- Comandos /mb.
+- Player list with a status (cool / avoid / neutral) and a note, shared across all your characters.
+- On-screen, chat and sound alert when someone from your list joins your group.
+- Your note in the player tooltip.
+- Entry in the player right-click menu.
+- Level reminders (filled in automatically when the note says "level 25").
+- Recent tab with the people you have grouped with.
+- Alert when someone from your list whispers you.
+- /mb slash commands.

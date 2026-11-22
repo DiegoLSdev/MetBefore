@@ -1,4 +1,4 @@
--- MetBefore - opción en el menú de clic derecho sobre un jugador
+-- MetBefore - entry in the player right-click menu
 local ADDON, ns = ...
 local L = ns.L
 local MB = ns.MB
@@ -13,7 +13,7 @@ local MENUS = {
     "MENU_UNIT_PVP_SCOREBOARD",
 }
 
--- Saca "Nombre-Reino" de los datos del menú
+-- Gets "Name-Realm" from the menu context
 local function nameFromContext(unit, name, server)
     if unit and UnitIsPlayer and UnitExists(unit) and UnitIsPlayer(unit) then
         local _, n, r = MB:UnitKey(unit)
@@ -50,7 +50,7 @@ local function addModern()
     end
 end
 
--- Clientes con el menú antiguo (UIDropDownMenu)
+-- Clients with the old menu system (UIDropDownMenu)
 local function addLegacy()
     local valid = {
         SELF = false, PLAYER = true, PARTY = true, RAID_PLAYER = true, RAID = true, FRIEND = true,

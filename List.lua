@@ -1,4 +1,4 @@
--- MetBefore - ventana principal: tu lista y los recientes
+-- MetBefore - main window: your list and recent players
 local ADDON, ns = ...
 local L = ns.L
 local MB = ns.MB
@@ -29,7 +29,7 @@ local function ago(t)
 end
 
 ---------------------------------------------------------------------------
--- Datos que se muestran
+-- Displayed data
 ---------------------------------------------------------------------------
 local function peopleData()
     local out = {}
@@ -62,7 +62,7 @@ local function recentData()
 end
 
 ---------------------------------------------------------------------------
--- Filas
+-- Rows
 ---------------------------------------------------------------------------
 local function rowTooltip(row)
     local e = row.entry
@@ -178,7 +178,7 @@ local function fillRecentRow(row, r, i)
 end
 
 ---------------------------------------------------------------------------
--- Ventana
+-- Window
 ---------------------------------------------------------------------------
 local function makeButton(parent, text, w)
     local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
@@ -230,7 +230,7 @@ local function build()
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -6, -6)
 
-    -- Pestañas
+    -- Tabs
     frame.tabs = {}
     frame.tabs.people = makeButton(frame, L.TAB_PEOPLE, 100)
     frame.tabs.people:SetPoint("TOPLEFT", 140, -16)
@@ -244,7 +244,7 @@ local function build()
     newBtn:SetPoint("TOPRIGHT", -36, -16)
     newBtn:SetScript("OnClick", function() MB:OpenEditor(MB:TargetName()) end)
 
-    -- Buscador
+    -- Search box
     local search = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
     search:SetSize(170, 22)
     search:SetPoint("TOPLEFT", 28, -48)
@@ -261,7 +261,7 @@ local function build()
     search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
     frame.search = search
 
-    -- Filtros
+    -- Filters
     frame.filters = {}
     local prev = search
     for _, key in ipairs({ "all", "good", "bad", "neutral" }) do
@@ -273,7 +273,7 @@ local function build()
         prev = b
     end
 
-    -- Lista con scroll
+    -- Scrolling list
     local listBg = CreateFrame("Frame", nil, frame, BT)
     listBg:SetPoint("TOPLEFT", 20, -78)
     listBg:SetPoint("BOTTOMRIGHT", -20, 66)
@@ -301,7 +301,7 @@ local function build()
     frame.empty:SetPoint("CENTER")
     frame.empty:SetJustifyH("CENTER")
 
-    -- Pie: contador y opciones
+    -- Footer: counter and options
     frame.count = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     frame.count:SetPoint("BOTTOMLEFT", 24, 44)
 
