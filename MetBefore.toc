@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: |cff66ccffMetBefore|r
+## Notes: Apunta a la gente con la que juegas (guay / no volver) con una nota, y te avisa cuando vuelves a coincidir con ellos.
+## Notes-esES: Apunta a la gente con la que juegas (guay / no volver) con una nota, y te avisa cuando vuelves a coincidir con ellos.
+## Author: DiegoLSdev
+## Version: 1.0.0
+## SavedVariables: MetBeforeDB
+## SavedVariablesPerCharacter: MetBeforeCharDB
+## IconTexture: Interface\Icons\INV_Misc_Book_09
+## X-Website: https://github.com/DiegoLSdev/MetBefore
+## X-License: MIT
+
+Locale.lua
+Core.lua
+Alert.lua
+Editor.lua
+List.lua
+Tooltip.lua
+Menu.lua
