@@ -77,3 +77,16 @@ TooltipDataProcessor = { AddTooltipPostCall = function(_, f) TOOLTIP_HOOK = f en
 Enum = { TooltipDataType = { Unit = 2 } }
 SlashCmdList = {}
 date = os.date
+-- Factions and battlegrounds
+INSTANCE = nil
+IsInInstance = function() if INSTANCE then return true, INSTANCE end return false, "none" end
+UnitFactionGroup = function(u) local x = UNITS[u]; if x then return x.faction or "Alliance" end end
+GetBattlefieldArenaFaction = function() return 1 end -- Alliance
+SCORES = {}
+GetNumBattlefieldScores = function() return #SCORES end
+-- classic order: name, kb, hk, deaths, honor, faction, rank, race, class, classToken
+GetBattlefieldScore = function(i) local s = SCORES[i]; return s.name, 0, 0, 0, 0, s.faction, 0, "Human", "x", s.class end
+REQUESTS = 0
+RequestBattlefieldScoreData = function() REQUESTS = REQUESTS + 1 end
+SetBattlefieldScoreFaction = function() end
+C_Timer.NewTicker = function(d, f) return { Cancel = function(t) t.cancelled = true end } end

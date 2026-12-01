@@ -13,6 +13,9 @@ local function addLines(tooltip)
     end
     local e = MB:GetByUnit(unit)
     if not e then return end
+    -- keep class / level / faction up to date (useful for players you only meet in the world)
+    local classFile, level, faction = MB.UnitInfo(unit)
+    e.class, e.level, e.faction = classFile or e.class, level or e.level, faction or e.faction
     -- avoid adding the lines twice if the tooltip refreshes
     if tooltip.metBeforeKey == e and tooltip:IsShown() and tooltip.metBeforeDone then return end
 

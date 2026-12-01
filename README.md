@@ -11,13 +11,15 @@ No need to add anyone as a friend, and no more friend lists full of people you c
 ## Features
 
 - **Group alert.** When someone from your list joins your group (or you join theirs), an on-screen alert shows their note and plays a sound: a raid warning for "avoid", a softer sound for "cool". It is also printed in chat.
+- **Battlegrounds: your team vs. enemy team.** Inside a battleground, MetBefore reads the scoreboard and splits the alert into **Your team** and **Enemy team**, each with its Alliance / Horde crest. Players who join later are alerted as they show up.
+- **Alliance and Horde.** Every saved player keeps their faction (picked up automatically, or set in the editor). The list shows the crest next to each name and can be filtered by faction.
 - **Tooltip note.** Hover a saved player to see your note.
 - **Right-click → MetBefore.** On unit frames, chat names or the group: *Add note*, *+ Cool* or *- Avoid*.
 - **Level reminders.** If the note says "level 25" (or "lvl 25", "lv 25"), the reminder is filled in automatically, and when you reach that level you get a reminder of who you planned to group with. It only fires on the character that set it.
 - **Recent.** Keeps the last 60 people you grouped with, so you can save someone even after they've left.
 - **Whisper alert.** If someone from your list whispers you, you get a reminder (once per session).
 - **Encounter count.** "You've met 3 times · Last time: 22/11/2026 (Blackrock Depths)".
-- **Alert options.** At the bottom of the `/mb` window you choose which group alerts you get (Cool, Avoid, Neutral), plus sound, tooltip note and whisper alerts. The **Preview alert** button shows exactly what the alert will look like with those options.
+- **Alert options.** At the bottom of the `/mb` window you choose which group alerts you get (Cool, Avoid, Neutral), plus sound, tooltip note and whisper alerts. The **Preview alert** and **Preview BG** buttons show exactly what the alert will look like with those options.
 - Your list is **shared across all your characters** and **private**: nobody in the group knows you saved them.
 
 ## Commands
@@ -29,8 +31,9 @@ No need to add anyone as a friend, and no more friend lists full of people you c
 | `/mb + Name note` | Save as cool right away |
 | `/mb - Name note` | Save as avoid right away |
 | `/mb del Name` | Delete |
-| `/mb check` | Check your current group |
+| `/mb check` | Check your current group (or both teams in a battleground) |
 | `/mb test` | Preview the group alert with your current options |
+| `/mb test bg` | Preview the battleground alert (your team / enemy team) |
 | `/mb reset pos` | Move the alert back to its default place |
 | `/mb Name` | Print what you have on that player |
 

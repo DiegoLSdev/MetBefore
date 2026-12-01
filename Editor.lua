@@ -41,6 +41,14 @@ local function setStatus(status)
     end
 end
 
+local function setFaction(faction)
+    frame.faction = MB.ValidFaction(faction)
+    for key, btn in pairs(frame.factionButtons) do
+        if key == frame.faction then btn:LockHighlight() else btn:UnlockHighlight() end
+        btn.check:SetShown(key == frame.faction)
+    end
+end
+
 local function save()
     local input = MB.trim(frame.nameBox:GetText())
     local note = MB.trim(frame.noteBox:GetText())
@@ -50,6 +58,7 @@ local function save()
     local keep = (not lvl and existing and existing.remindFor and existing.remindFor ~= MB.charKey) and "keepLevel" or nil
     local e, key = MB:Save(input, frame.status or "neutral", note, lvl, keep)
     if not e then return end
+    e.faction = frame.faction
     -- if an existing entry was renamed, remove the old one
     if frame.originalKey and frame.originalKey ~= key then
         local old = MB.db.players[frame.originalKey]
@@ -67,7 +76,7 @@ end
 
 local function build()
     frame = CreateFrame("Frame", "MetBeforeEditor", UIParent, BT)
-    frame:SetSize(360, 330)
+    frame:SetSize(360, 392)
     frame:SetPoint("CENTER", 0, 80)
     frame:SetFrameStrata("DIALOG")
     frame:SetToplevel(true)
@@ -182,6 +191,34 @@ local function build()
     levelHint:SetPoint("LEFT", levelBox, "RIGHT", 10, 0)
     levelHint:SetText(L.EDITOR_LEVEL_HINT)
 
+    -- Faction (filled in automatically when the player has been seen; click again to clear)
+    local factionLabel = label(frame, L.EDITOR_FACTION, levelBox, -6, -10)
+    frame.factionButtons = {}
+    local prevF
+    for _, key in ipairs({ "Alliance", "Horde" }) do
+        local btn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+        btn:SetSize(110, 24)
+        if prevF then
+            btn:SetPoint("LEFT", prevF, "RIGHT", 6, 0)
+        else
+            btn:SetPoint("TOPLEFT", factionLabel, "BOTTOMLEFT", 0, -4)
+        end
+        btn:SetText("     " .. MB:FactionName(key))
+        btn.icon = btn:CreateTexture(nil, "OVERLAY")
+        btn.icon:SetSize(18, 18)
+        btn.icon:SetPoint("LEFT", 6, 0)
+        MB:SetFactionIcon(btn.icon, key)
+        btn.check = btn:CreateTexture(nil, "OVERLAY")
+        btn.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+        btn.check:SetSize(16, 16)
+        btn.check:SetPoint("RIGHT", -6, 0)
+        btn:SetScript("OnClick", function()
+            setFaction(frame.faction ~= key and key or nil)
+        end)
+        frame.factionButtons[key] = btn
+        prevF = btn
+    end
+
     -- Buttons
     local saveBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     saveBtn:SetSize(96, 24)
@@ -223,6 +260,8 @@ function Editor:Open(input, status, note)
     frame.levelBox:SetText(lvl and tostring(lvl) or "")
     frame.levelAuto = (lvl ~= nil and not (e and e.remindLevel))
     setStatus(status or (e and e.status) or "good")
+    local recent = key and MB:FindRecent(key)
+    setFaction((e and e.faction) or (recent and recent.faction))
     if e then frame.delBtn:Show() else frame.delBtn:Hide() end
 
     frame:Show()

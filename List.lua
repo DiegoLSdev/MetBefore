@@ -6,12 +6,13 @@ local MB = ns.MB
 local List = {}
 ns.List = List
 
-local WIDTH, HEIGHT = 560, 470
+local WIDTH, HEIGHT = 620, 480
 local ROW_H = { people = 38, recent = 26 }
 local BT = BackdropTemplateMixin and "BackdropTemplate" or nil
 
 local frame
-local state = { tab = "people", filter = "all", search = "" }
+local state = { tab = "people", filter = "all", faction = "all", search = "" }
+local FACTION_CYCLE = { all = "Alliance", Alliance = "Horde", Horde = "all" }
 
 local backdrop = {
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
@@ -35,7 +36,8 @@ local function peopleData()
     local out = {}
     local q = state.search:lower()
     for key, e in pairs(MB.db.players) do
-        local okFilter = state.filter == "all" or e.status == state.filter
+        local okFilter = (state.filter == "all" or e.status == state.filter)
+            and (state.faction == "all" or e.faction == state.faction)
         local okSearch = q == "" or (e.name or ""):lower():find(q, 1, true)
             or (e.note or ""):lower():find(q, 1, true)
             or (e.realm or ""):lower():find(q, 1, true)
@@ -54,7 +56,9 @@ local function recentData()
     local out = {}
     local q = state.search:lower()
     for _, r in ipairs(MB.db.recent) do
-        if q == "" or (r.name or ""):lower():find(q, 1, true) or (r.zone or ""):lower():find(q, 1, true) then
+        local okFaction = state.faction == "all" or r.faction == state.faction
+        local okSearch = q == "" or (r.name or ""):lower():find(q, 1, true) or (r.zone or ""):lower():find(q, 1, true)
+        if okFaction and okSearch then
             out[#out + 1] = r
         end
     end
@@ -105,7 +109,11 @@ local function createRow(parent)
     row.icon:SetPoint("TOPLEFT", 6, -4)
 
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+    row.faction = row:CreateTexture(nil, "ARTWORK")
+    row.faction:SetSize(16, 16)
+    row.faction:SetPoint("LEFT", row.icon, "RIGHT", 4, 0)
+
+    row.name:SetPoint("LEFT", row.faction, "RIGHT", 4, 0)
     row.name:SetJustifyH("LEFT")
 
     row.info = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -139,6 +147,7 @@ local function fillPeopleRow(row, item, i)
     row.icon:SetTexture(s.icon)
     row.icon:ClearAllPoints()
     row.icon:SetPoint("TOPLEFT", 6, -4)
+    MB:SetFactionIcon(row.faction, e.faction)
     row.name:SetText(MB:ClassColored(MB:DisplayName(e), e.class))
     row.info:SetText(e.level and ("(" .. e.level .. ")") or "")
     row.right:SetText(MB:StatusColored(s.label, e.status) .. "   " .. MB:FormatDate(e.updated or e.added))
@@ -162,6 +171,7 @@ local function fillRecentRow(row, r, i)
         row.icon:SetTexture(nil)
     end
     local display = (r.realm and r.realm ~= MB:GetMyRealm()) and (r.name .. "-" .. r.realm) or r.name
+    MB:SetFactionIcon(row.faction, (saved and saved.faction) or r.faction)
     row.name:SetText(MB:ClassColored(display, r.class))
     local info = {}
     if r.level then info[#info + 1] = string.format(L.CLASS_LEVEL, r.level, MB:ClassName(r.class)) end
@@ -196,6 +206,15 @@ local function makeCheck(parent, text, settingKey)
     cb:SetScript("OnClick", function(self) MB.db.settings[settingKey] = self:GetChecked() and true or false end)
     cb.settingKey = settingKey
     return cb
+end
+
+local function updateFactionButton()
+    local b = frame.factionBtn
+    if MB:SetFactionIcon(b.icon, state.faction) then
+        b:SetText("   " .. MB:FactionName(state.faction))
+    else
+        b:SetText(L.FACTION_ALL)
+    end
 end
 
 local function updateTabButtons()
@@ -239,6 +258,18 @@ local function build()
     for key, b in pairs(frame.tabs) do
         b:SetScript("OnClick", function() state.tab = key; List:Refresh() end)
     end
+
+    -- Faction filter: Both -> Alliance -> Horde
+    local factionBtn = makeButton(frame, "", 116)
+    factionBtn:SetPoint("LEFT", frame.tabs.recent, "RIGHT", 8, 0)
+    factionBtn.icon = factionBtn:CreateTexture(nil, "OVERLAY")
+    factionBtn.icon:SetSize(16, 16)
+    factionBtn.icon:SetPoint("LEFT", 6, 0)
+    factionBtn:SetScript("OnClick", function()
+        state.faction = FACTION_CYCLE[state.faction] or "all"
+        List:Refresh()
+    end)
+    frame.factionBtn = factionBtn
 
     local newBtn = makeButton(frame, "+ " .. L.ADD_NEW, 90)
     newBtn:SetPoint("TOPRIGHT", -36, -16)
@@ -327,6 +358,11 @@ local function build()
     preview:SetScript("OnClick", function() MB:Preview() end)
     frame.preview = preview
 
+    local previewBG = makeButton(frame, L.PREVIEW_BG, 110)
+    previewBG:SetPoint("RIGHT", preview, "LEFT", -4, 0)
+    previewBG:SetScript("OnClick", function() MB:PreviewBattleground() end)
+    frame.previewBG = previewBG
+
     frame:SetScript("OnShow", function() List:Refresh() end)
     frame:Hide()
 end
@@ -334,6 +370,7 @@ end
 function List:Refresh()
     if not frame or not frame:IsShown() then return end
     updateTabButtons()
+    updateFactionButton()
 
     local data = state.tab == "people" and peopleData() or recentData()
     local rowH = ROW_H[state.tab]
@@ -359,7 +396,7 @@ function List:Refresh()
 
     if #data == 0 then
         local emptyText = state.tab == "people" and L.EMPTY_LIST or L.EMPTY_RECENT
-        if state.search ~= "" or (state.tab == "people" and state.filter ~= "all") then emptyText = "—" end
+        if state.search ~= "" or state.faction ~= "all" or (state.tab == "people" and state.filter ~= "all") then emptyText = "—" end
         frame.empty:SetText(emptyText)
         frame.empty:Show()
     else

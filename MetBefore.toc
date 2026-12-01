@@ -2,7 +2,7 @@
 ## Title: |cff66ccffMetBefore|r
 ## Notes: Keep a note on the people you play with (cool / avoid) and get alerted when you group with them again.
 ## Author: DiegoLSdev
-## Version: 1.1.0
+## Version: 1.2.0
 ## SavedVariables: MetBeforeDB
 ## SavedVariablesPerCharacter: MetBeforeCharDB
 ## IconTexture: Interface\Icons\INV_Misc_Book_09

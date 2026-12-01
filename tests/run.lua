@@ -171,6 +171,81 @@ toggle("alertGood", true); toggle("alertBad", true)
 toggle("sound", false)
 check(MetBeforeDB.settings.sound == false, "sound checkbox saves the setting")
 
+-- Factions: group scan stores the faction
+check(MB:GetByName("Thrallito").faction == "Alliance", "group scan stores faction")
+
+-- Battleground: split your team and the enemy team
+local function alertText()
+  local t = {}
+  for _, h in pairs(Alert.headers or {}) do if h:IsShown() then t[#t + 1] = "#" .. h.text:GetText() end end
+  table.sort(t)
+  for _, r in ipairs(Alert.rows) do if r:IsShown() then t[#t + 1] = (r.name:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end end
+  return table.concat(t, ",")
+end
+MB:Save("Hordito", "bad", "ganks lowbies")
+MB:Save("Orcito", "good", "fair fight")
+UNITS.party1 = nil
+fire("GROUP_ROSTER_UPDATE"); RUN_TIMERS()
+INSTANCE = "pvp"; ZONE = "Warsong Gulch"
+fire("PLAYER_ENTERING_WORLD")
+check(MB.bgActive and REQUESTS >= 1, "entering a battleground starts watching the scoreboard")
+SCORES = {
+  { name = "Diego", faction = 1, class = "PRIEST" },
+  { name = "Jainita", faction = 1, class = "MAGE" },
+  { name = "Hordito-OtherRealm", faction = 0, class = "WARRIOR" },
+  { name = "Orcito", faction = 0, class = "WARRIOR" },
+  { name = "Stranger", faction = 0, class = "MAGE" },
+}
+MB:Save("Hordito-OtherRealm", "bad", "ganks lowbies")
+Alert:Hide()
+fire("UPDATE_BATTLEFIELD_SCORE"); fire("UPDATE_BATTLEFIELD_SCORE"); RUN_TIMERS()
+local txt = alertText()
+check(Alert:IsShown() and txt:find("#Enemy team") and txt:find("#Your team"), "BG alert has Your team and Enemy team sections")
+check(txt:find("Jainita") and txt:find("Hordito%-OtherRealm") and txt:find("Orcito"), "BG alert lists players from both teams")
+local tm, en = {}, {}
+check(MB:GetByName("Hordito-OtherRealm").faction == "Horde" and MB:GetByName("Jainita").faction == "Alliance", "BG stores factions")
+Alert:Hide()
+fire("UPDATE_BATTLEFIELD_SCORE"); RUN_TIMERS()
+check(not Alert:IsShown(), "BG does not repeat alerts for the same players")
+SCORES[#SCORES + 1] = { name = "Thrallito", faction = 0, class = "WARRIOR" }
+fire("UPDATE_BATTLEFIELD_SCORE"); RUN_TIMERS()
+check(Alert:IsShown() and alertText() == "#Enemy team,Thrallito", "late joiner in the enemy team alerts alone")
+Alert:Hide()
+UNITS.raid1 = { name = "Jainita", level = 25, class = "MAGE" }
+IsInRaid = function() return true end
+fire("GROUP_ROSTER_UPDATE"); RUN_TIMERS()
+check(not Alert:IsShown(), "BG raid roster does not double alert")
+IsInRaid = function() return false end; UNITS.raid1 = nil
+INSTANCE = nil; ZONE = nil
+fire("ZONE_CHANGED_NEW_AREA")
+check(not MB.bgActive, "leaving the battleground stops watching")
+
+-- BG preview follows the options
+Alert:Hide()
+L.previewBG._scripts.OnClick()
+check(alertText() == "#Enemy team,#Your team,Jainita,Thrallito,Saurfangito", "BG preview: cool ally, avoid + cool enemy")
+toggle("alertGood", false)
+L.previewBG._scripts.OnClick()
+check(alertText() == "#Enemy team,Thrallito", "BG preview without cool alerts")
+toggle("alertGood", true)
+
+-- Faction filter in the list
+L.tabs.people._scripts.OnClick()
+L.factionBtn._scripts.OnClick()  -- Alliance
+local function visible() local n = 0; for _, r in ipairs(L.rows) do if r:IsShown() then n = n + 1 end end return n end
+local alliance = visible()
+L.factionBtn._scripts.OnClick()  -- Horde
+local horde = visible()
+L.factionBtn._scripts.OnClick()  -- both
+check(alliance == 1 and horde == 3 and visible() == 6, "faction filter (1 Alliance, 3 Horde, 6 total)")
+
+-- Editor faction picker
+MB:OpenEditor("Newbro")
+check(MetBeforeEditor.faction == nil, "editor: unknown faction for a never-seen player")
+MetBeforeEditor.factionButtons.Horde._scripts.OnClick()
+MetBeforeEditor.levelBox._scripts.OnEnterPressed()
+check(MB:GetByName("Newbro").faction == "Horde", "editor saves the chosen faction")
+
 -- Delete
 SlashCmdList.METBEFORE("del Newbro")
 check(MB:GetByName("Newbro") == nil, "/mb del deletes")

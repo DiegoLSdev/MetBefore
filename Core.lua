@@ -6,7 +6,7 @@ local MB = {}
 ns.MB = MB
 _G.MetBefore = MB -- public access (for macros or other addons)
 
-MB.version = "1.1.0"
+MB.version = "1.2.0"
 
 MB.STATUS = {
     good    = { hex = "ff33dd55", r = 0.20, g = 0.87, b = 0.33, label = L.GOOD,
@@ -115,6 +115,52 @@ function MB:ClassName(classFile)
     return (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[classFile]) or classFile
 end
 
+---------------------------------------------------------------------------
+-- Factions
+---------------------------------------------------------------------------
+local function validFaction(f)
+    if f == "Alliance" or f == "Horde" then return f end
+end
+MB.ValidFaction = validFaction
+
+function MB:FactionName(f)
+    if f == "Alliance" then return FACTION_ALLIANCE or L.ALLIANCE end
+    if f == "Horde" then return FACTION_HORDE or L.HORDE end
+    return ""
+end
+
+function MB:OtherFaction(f)
+    if f == "Alliance" then return "Horde" end
+    if f == "Horde" then return "Alliance" end
+end
+
+-- Puts the Alliance/Horde crest on a texture. Returns false (and hides it) when the faction is unknown.
+function MB:SetFactionIcon(tex, faction)
+    if validFaction(faction) then
+        tex:SetTexture("Interface\\TargetingFrame\\UI-PVP-" .. faction)
+        tex:SetTexCoord(0.03, 0.62, 0.01, 0.61)
+        tex:Show()
+        return true
+    end
+    tex:Hide()
+    return false
+end
+
+function MB:InBattleground()
+    if not IsInInstance then return false end
+    local inInstance, kind = IsInInstance()
+    return inInstance and kind == "pvp" or false
+end
+
+-- The side you are on (inside a battleground, the side you fight for)
+function MB:MyFaction()
+    if self:InBattleground() and GetBattlefieldArenaFaction then
+        local f = GetBattlefieldArenaFaction()
+        if f == 0 then return "Horde" elseif f == 1 then return "Alliance" end
+    end
+    return validFaction(UnitFactionGroup and UnitFactionGroup("player"))
+end
+
 function MB:FormatDate(t)
     if not t then return "" end
     return date("%d/%m/%Y", t)
@@ -197,18 +243,17 @@ function MB:Save(input, status, note, remindLevel, info)
         e.remindLevel, e.remindFor = nil, nil
     end
 
-    -- Fill in class/level from the recent list if we have it
-    if not e.class then
-        for _, r in ipairs(self.db.recent) do
-            if r.key == key then
-                e.class, e.level = r.class, r.level
-                break
-            end
-        end
+    -- Fill in class/level/faction from the recent list if we have it
+    local r = self:FindRecent(key)
+    if r then
+        e.class = e.class or r.class
+        e.level = e.level or r.level
+        e.faction = e.faction or r.faction
     end
     if type(info) == "table" then
         e.class = info.class or e.class
         e.level = info.level or e.level
+        e.faction = info.faction or e.faction
     end
 
     self:Changed()
@@ -239,21 +284,29 @@ function MB:Changed()
     if ns.List and ns.List.Refresh then ns.List:Refresh() end
 end
 
--- Reads class/level from a unit
+-- Reads class/level/faction from a unit
 local function unitInfo(unit)
     local _, classFile = UnitClass(unit)
     local level = UnitLevel(unit)
     if level and level <= 0 then level = nil end
-    return classFile, level
+    local faction = validFaction(UnitFactionGroup and UnitFactionGroup(unit))
+    return classFile, level, faction
+end
+MB.UnitInfo = unitInfo
+
+function MB:FindRecent(key)
+    for _, r in ipairs(self.db.recent) do
+        if r.key == key then return r end
+    end
 end
 
-function MB:AddRecent(key, name, realm, classFile, level)
+function MB:AddRecent(key, name, realm, classFile, level, faction)
     local list = self.db.recent
     for i = #list, 1, -1 do
         if list[i].key == key then table.remove(list, i) end
     end
     table.insert(list, 1, {
-        key = key, name = name, realm = realm, class = classFile, level = level,
+        key = key, name = name, realm = realm, class = classFile, level = level, faction = faction,
         zone = GetRealZoneText and GetRealZoneText() or nil, time = time(),
     })
     while #list > MAX_RECENT do table.remove(list) end
@@ -286,6 +339,20 @@ end
 function MB:ScanGroup(force, quiet)
     if not self.db then return end
     local units = self:GroupUnits()
+
+    -- In a battleground the raid is your team: the scoreboard scan handles alerts for both teams.
+    -- Here we only refresh what we know about saved players, and keep the normal group state untouched.
+    if self:InBattleground() then
+        for _, unit in ipairs(units) do
+            local e = self:GetByUnit(unit)
+            if e then
+                local classFile, level, faction = unitInfo(unit)
+                e.class, e.level, e.faction = classFile or e.class, level or e.level, faction or e.faction
+            end
+        end
+        return {}
+    end
+
     local now = {}
     local found = {}
     local myKey = self:Normalize(self.charKey)
@@ -295,16 +362,17 @@ function MB:ScanGroup(force, quiet)
         local key, name, realm = self:UnitKey(unit)
         if key and key ~= myKey and not now[key] then
             now[key] = true
-            local classFile, level = unitInfo(unit)
+            local classFile, level, faction = unitInfo(unit)
             local isNew = not self.inGroup[key] and not quiet
             if isNew then
-                self:AddRecent(key, name, realm, classFile, level)
+                self:AddRecent(key, name, realm, classFile, level, faction)
                 changed = true
             end
             local e = self.db.players[key]
             if e then
                 e.class = classFile or e.class
                 e.level = level or e.level
+                e.faction = faction or e.faction
                 if isNew then
                     e.met = (e.met or 0) + 1
                     e.lastSeen = time()
@@ -319,31 +387,47 @@ function MB:ScanGroup(force, quiet)
     self.inGroup = now
 
     if #found > 0 then
-        -- "avoid" first, then "cool"
-        table.sort(found, function(a, b)
-            if a.status ~= b.status then return a.status == "bad" end
-            return a.name < b.name
-        end)
+        self:SortEntries(found)
         self:Notify(L.ALERT_GROUP, found)
     end
     if changed then self:Changed() end
     return found
 end
 
+-- "avoid" first, then "cool", then by name
+function MB:SortEntries(list)
+    local rank = { bad = 1, good = 2, neutral = 3 }
+    table.sort(list, function(a, b)
+        local ra, rb = rank[a.status] or 3, rank[b.status] or 3
+        if ra ~= rb then return ra < rb end
+        return a.name < b.name
+    end)
+    return list
+end
+
 -- Shows the alert on screen, in chat and with a sound
 function MB:Notify(header, entries, extraLine)
+    self:NotifySections(header, { { entries = entries } }, extraLine)
+end
+
+-- sections: list of { header = "text" or nil, faction = "Alliance" | "Horde" | nil, entries = { ... } }
+function MB:NotifySections(title, sections, extraLine)
     local worst = "neutral"
-    for _, e in ipairs(entries) do
-        if e.status == "bad" then worst = "bad" break end
-        if e.status == "good" then worst = "good" end
+    for _, sec in ipairs(sections) do
+        for _, e in ipairs(sec.entries) do
+            if e.status == "bad" then
+                worst = "bad"
+            elseif e.status == "good" and worst ~= "bad" then
+                worst = "good"
+            end
+            local s = self.STATUS[e.status] or self.STATUS.neutral
+            local note = (e.note and e.note ~= "") and e.note or L.NO_NOTE
+            local prefix = sec.header and (title .. " " .. sec.header .. ":") or title
+            self:Print(prefix, self:StatusColored("[" .. s.label .. "]", e.status),
+                self:ClassColored(self:DisplayName(e), e.class) .. ":", note)
+        end
     end
-    for _, e in ipairs(entries) do
-        local s = self.STATUS[e.status] or self.STATUS.neutral
-        local note = (e.note and e.note ~= "") and e.note or L.NO_NOTE
-        self:Print(header, self:StatusColored("[" .. s.label .. "]", e.status),
-            self:ClassColored(self:DisplayName(e), e.class) .. ":", note)
-    end
-    if ns.Alert then ns.Alert:Show(header, entries, extraLine) end
+    if ns.Alert then ns.Alert:ShowSections(title, sections, extraLine) end
     if self.db.settings.sound and PlaySound then
         local kit = SOUNDKIT or {}
         if worst == "bad" then
@@ -351,6 +435,114 @@ function MB:Notify(header, entries, extraLine)
         else
             PlaySound(kit.READY_CHECK or 8960, "Master")
         end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Battlegrounds: who from your list is on your team and who is on the enemy team
+---------------------------------------------------------------------------
+MB.bgSeen = {}   -- key -> true for players already alerted in this battleground
+
+local function factionFromIndex(f)
+    if f == 0 then return "Horde" elseif f == 1 then return "Alliance" end
+end
+
+-- name, faction ("Alliance"/"Horde"), classToken of scoreboard row i
+local function scoreRow(i)
+    if C_PvP and C_PvP.GetScoreInfo then
+        local info = C_PvP.GetScoreInfo(i)
+        if info and info.name then
+            return info.name, factionFromIndex(info.faction), info.classToken
+        end
+    end
+    if GetBattlefieldScore then
+        local r = { GetBattlefieldScore(i) }
+        local classToken
+        for j = 7, 11 do
+            if type(r[j]) == "string" and RAID_CLASS_COLORS and RAID_CLASS_COLORS[r[j]] then
+                classToken = r[j]
+                break
+            end
+        end
+        return r[1], factionFromIndex(r[6]), classToken
+    end
+end
+
+function MB:RequestScores()
+    if not self.bgActive then return end
+    -- the scoreboard can be filtered to one side; show both unless the player is looking at it
+    if SetBattlefieldScoreFaction and not (WorldStateScoreFrame and WorldStateScoreFrame:IsShown()) then
+        SetBattlefieldScoreFaction(nil)
+    end
+    if RequestBattlefieldScoreData then RequestBattlefieldScoreData() end
+end
+
+-- Builds the "Your team" / "Enemy team" sections
+function MB:TeamSections(mine, team, enemy)
+    self:SortEntries(team)
+    self:SortEntries(enemy)
+    return {
+        { header = L.YOUR_TEAM, faction = mine, entries = team },
+        { header = L.ENEMY_TEAM, faction = self:OtherFaction(mine), entries = enemy },
+    }
+end
+
+function MB:ScanBattleground(force)
+    if not self.db then return end
+    local mine = self:MyFaction()
+    local myKey = self:Normalize(self.charKey)
+    local zone = GetRealZoneText and GetRealZoneText() or nil
+    local team, enemy = {}, {}
+    local n = GetNumBattlefieldScores and GetNumBattlefieldScores() or 0
+
+    for i = 1, n do
+        local name, faction, classToken = scoreRow(i)
+        local key = name and self:Normalize(name)
+        if key and key ~= myKey then
+            local e = self.db.players[key]
+            if e then
+                e.class = classToken or e.class
+                e.faction = faction or e.faction
+                local isNew = not self.bgSeen[key]
+                if isNew then
+                    e.met = (e.met or 0) + 1
+                    e.lastSeen = time()
+                    e.lastZone = zone or e.lastZone
+                end
+                if (isNew or force) and shouldAlert(self, e) then
+                    if faction and mine and faction ~= mine then
+                        enemy[#enemy + 1] = e
+                    else
+                        team[#team + 1] = e
+                    end
+                end
+            end
+            self.bgSeen[key] = true
+        end
+    end
+
+    if #team + #enemy > 0 then
+        self:NotifySections(zone or L.BATTLEGROUND, self:TeamSections(mine, team, enemy))
+        self:Changed()
+    end
+    return team, enemy
+end
+
+-- Called when changing zones: starts or stops watching the scoreboard
+function MB:UpdateBattlegroundState()
+    local inBG = self:InBattleground()
+    if inBG and not self.bgActive then
+        self.bgActive = true
+        self.bgSeen = {}
+        self:RequestScores()
+        if C_Timer.NewTicker then
+            self.bgTicker = C_Timer.NewTicker(15, function() MB:RequestScores() end)
+        end
+    elseif not inBG and self.bgActive then
+        self.bgActive = false
+        self.bgSeen = {}
+        if self.bgTicker then self.bgTicker:Cancel() end
+        self.bgTicker = nil
     end
 end
 
@@ -444,6 +636,33 @@ function MB:Preview()
     self:Notify(L.ALERT_GROUP .. " " .. L.PREVIEW_TAG, shown)
 end
 
+-- Shows a sample battleground alert (your team / enemy team) using your current alert options
+function MB:PreviewBattleground()
+    local realm = self:GetMyRealm()
+    local mine = self:MyFaction() or "Alliance"
+    local other = self:OtherFaction(mine)
+    local allies = {
+        { name = "Jainita", realm = realm, status = "good", class = "MAGE", level = 24, faction = mine,
+          note = L.TEST_NOTE_GOOD, met = 1, lastSeen = time() - 86400 * 9 },
+        { name = "Anduinito", realm = realm, status = "neutral", class = "PRIEST", level = 22, faction = mine,
+          note = L.TEST_NOTE_NEUTRAL, met = 1, lastSeen = time() - 86400 },
+    }
+    local enemies = {
+        { name = "Thrallito", realm = realm, status = "bad", class = "WARRIOR", level = 23, faction = other,
+          note = L.TEST_NOTE_BAD, met = 2, lastSeen = time() - 86400 * 3 },
+        { name = "Saurfangito", realm = realm, status = "good", class = "WARRIOR", level = 25, faction = other,
+          note = L.TEST_NOTE_ENEMY_GOOD, met = 3, lastSeen = time() - 86400 * 2 },
+    }
+    local team, enemy = {}, {}
+    for _, e in ipairs(allies) do if shouldAlert(self, e) then team[#team + 1] = e end end
+    for _, e in ipairs(enemies) do if shouldAlert(self, e) then enemy[#enemy + 1] = e end end
+    if #team + #enemy == 0 then
+        self:Print(L.PREVIEW_NONE)
+        return
+    end
+    self:NotifySections(L.BATTLEGROUND .. " " .. L.PREVIEW_TAG, self:TeamSections(mine, team, enemy))
+end
+
 function MB:Describe(e)
     local s = self.STATUS[e.status] or self.STATUS.neutral
     self:Print(self:StatusColored("[" .. s.label .. "]", e.status),
@@ -475,9 +694,9 @@ function MB:Slash(msg)
             self:Print(string.format(L.NOT_FOUND, rest))
         end
     elseif cmd == "check" then
-        self:ScanGroup(true)
+        if self:InBattleground() then self:ScanBattleground(true) else self:ScanGroup(true) end
     elseif cmd == "test" or cmd == "preview" then
-        self:Preview()
+        if rest:lower() == "bg" then self:PreviewBattleground() else self:Preview() end
     elseif cmd == "reset" and rest:lower() == "pos" then
         self.db.settings.alertPos = nil
         if ns.Alert then ns.Alert:ResetPosition() end
@@ -507,6 +726,9 @@ ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("GROUP_ROSTER_UPDATE")
 ev:RegisterEvent("PLAYER_LEVEL_UP")
 ev:RegisterEvent("CHAT_MSG_WHISPER")
+ev:RegisterEvent("PLAYER_ENTERING_WORLD")
+ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+ev:RegisterEvent("UPDATE_BATTLEFIELD_SCORE")
 
 local scanPending = false
 local function scheduleScan()
@@ -519,6 +741,16 @@ local function scheduleScan()
     end)
 end
 MB.ScheduleScan = scheduleScan
+
+local bgScanPending = false
+local function scheduleBattlegroundScan()
+    if bgScanPending then return end
+    bgScanPending = true
+    C_Timer.After(1, function()
+        bgScanPending = false
+        if MB.bgActive then MB:ScanBattleground() end
+    end)
+end
 
 ev:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then
@@ -539,6 +771,10 @@ ev:SetScript("OnEvent", function(_, event, ...)
     elseif event == "PLAYER_LEVEL_UP" then
         local level = ...
         C_Timer.After(2, function() MB:CheckReminders(tonumber(level)) end)
+    elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
+        if MB.db then MB:UpdateBattlegroundState() end
+    elseif event == "UPDATE_BATTLEFIELD_SCORE" then
+        if MB.bgActive then scheduleBattlegroundScan() end
     elseif event == "CHAT_MSG_WHISPER" then
         local _, sender = ...
         MB:OnWhisper(sender)
