@@ -6,7 +6,7 @@ local MB = {}
 ns.MB = MB
 _G.MetBefore = MB -- public access (for macros or other addons)
 
-MB.version = "1.0.0"
+MB.version = "1.1.0"
 
 MB.STATUS = {
     good    = { hex = "ff33dd55", r = 0.20, g = 0.87, b = 0.33, label = L.GOOD,
@@ -21,6 +21,8 @@ MB.STATUS_ORDER = { "good", "bad", "neutral" }
 local DEFAULTS = {
     sound = true,
     tooltip = true,
+    alertGood = true,
+    alertBad = true,
     alertNeutral = false,
     whisper = true,
 }
@@ -263,7 +265,10 @@ end
 MB.inGroup = {}   -- key -> true for whoever is already in the current group (no repeated alerts)
 
 local function shouldAlert(self, e)
-    return e.status == "good" or e.status == "bad" or (e.status == "neutral" and self.db.settings.alertNeutral)
+    local s = self.db.settings
+    if e.status == "good" then return s.alertGood end
+    if e.status == "bad" then return s.alertBad end
+    return s.alertNeutral
 end
 
 function MB:GroupUnits()
@@ -417,6 +422,28 @@ function MB:QuickSave(status, rest)
     end
 end
 
+-- Shows a sample group alert using your current alert options
+function MB:Preview()
+    local realm = self:GetMyRealm()
+    local samples = {
+        { name = "Thrallito", realm = realm, status = "bad", class = "WARRIOR", level = 23,
+          note = L.TEST_NOTE_BAD, met = 2, lastSeen = time() - 86400 * 3 },
+        { name = "Jainita", realm = realm, status = "good", class = "MAGE", level = 24,
+          note = L.TEST_NOTE_GOOD, met = 1, lastSeen = time() - 86400 * 9, remindLevel = 25 },
+        { name = "Anduinito", realm = realm, status = "neutral", class = "PRIEST", level = 22,
+          note = L.TEST_NOTE_NEUTRAL, met = 1, lastSeen = time() - 86400 },
+    }
+    local shown = {}
+    for _, e in ipairs(samples) do
+        if shouldAlert(self, e) then shown[#shown + 1] = e end
+    end
+    if #shown == 0 then
+        self:Print(L.PREVIEW_NONE)
+        return
+    end
+    self:Notify(L.ALERT_GROUP .. " " .. L.PREVIEW_TAG, shown)
+end
+
 function MB:Describe(e)
     local s = self.STATUS[e.status] or self.STATUS.neutral
     self:Print(self:StatusColored("[" .. s.label .. "]", e.status),
@@ -449,14 +476,8 @@ function MB:Slash(msg)
         end
     elseif cmd == "check" then
         self:ScanGroup(true)
-    elseif cmd == "test" then
-        local fake = {
-            { name = "Thrallito", realm = self:GetMyRealm(), status = "bad", class = "WARRIOR", level = 23,
-              note = L.TEST_NOTE_BAD, met = 2, lastSeen = time() - 86400 * 3 },
-            { name = "Jainita", realm = self:GetMyRealm(), status = "good", class = "MAGE", level = 24,
-              note = L.TEST_NOTE_GOOD, met = 1, lastSeen = time() - 86400 * 9, remindLevel = 25 },
-        }
-        self:Notify(L.ALERT_GROUP, fake)
+    elseif cmd == "test" or cmd == "preview" then
+        self:Preview()
     elseif cmd == "reset" and rest:lower() == "pos" then
         self.db.settings.alertPos = nil
         if ns.Alert then ns.Alert:ResetPosition() end

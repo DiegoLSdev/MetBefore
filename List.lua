@@ -276,7 +276,7 @@ local function build()
     -- Scrolling list
     local listBg = CreateFrame("Frame", nil, frame, BT)
     listBg:SetPoint("TOPLEFT", 20, -78)
-    listBg:SetPoint("BOTTOMRIGHT", -20, 66)
+    listBg:SetPoint("BOTTOMRIGHT", -20, 92)
     if listBg.SetBackdrop then
         listBg:SetBackdrop({
             bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -303,20 +303,29 @@ local function build()
 
     -- Footer: counter and options
     frame.count = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    frame.count:SetPoint("BOTTOMLEFT", 24, 44)
+    frame.count:SetPoint("BOTTOMRIGHT", -26, 72)
 
+    -- Row 1: which group alerts to show. Row 2: other options.
     frame.checks = {}
-    local opts = {
-        { L.OPT_SOUND, "sound" }, { L.OPT_TOOLTIP, "tooltip" },
-        { L.OPT_WHISPER, "whisper" }, { L.OPT_NEUTRAL, "alertNeutral" },
+    local rows = {
+        { y = 44, opts = { { L.OPT_GOOD, "alertGood" }, { L.OPT_BAD, "alertBad" } } },
+        { y = 20, opts = { { L.OPT_NEUTRAL, "alertNeutral" }, { L.OPT_SOUND, "sound" },
+                           { L.OPT_TOOLTIP, "tooltip" }, { L.OPT_WHISPER, "whisper" } } },
     }
-    local x = 20
-    for i, o in ipairs(opts) do
-        local cb = makeCheck(frame, o[1], o[2])
-        cb:SetPoint("BOTTOMLEFT", x, 18)
-        x = x + 30 + math.max(60, (cb.label:GetStringWidth() or 60))
-        frame.checks[i] = cb
+    for _, r in ipairs(rows) do
+        local x = 20
+        for _, o in ipairs(r.opts) do
+            local cb = makeCheck(frame, o[1], o[2])
+            cb:SetPoint("BOTTOMLEFT", x, r.y)
+            x = x + 30 + math.max(50, (cb.label:GetStringWidth() or 60))
+            frame.checks[#frame.checks + 1] = cb
+        end
     end
+
+    local preview = makeButton(frame, L.PREVIEW, 120)
+    preview:SetPoint("BOTTOMRIGHT", -22, 44)
+    preview:SetScript("OnClick", function() MB:Preview() end)
+    frame.preview = preview
 
     frame:SetScript("OnShow", function() List:Refresh() end)
     frame:Hide()

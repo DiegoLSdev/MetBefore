@@ -136,7 +136,39 @@ L.search:SetText(""); L.search._scripts.OnTextChanged(L.search)
 L.tabs.recent._scripts.OnClick()
 shown = 0; for _, r in ipairs(L.rows) do if r:IsShown() then shown = shown + 1 end end
 check(shown == 3, "recent tab (Thrallito, Random, Jainita)")
-L.checks[1]._checked = false; L.checks[1]._scripts.OnClick(L.checks[1])
+local function checkbox(key) for _, cb in ipairs(L.checks) do if cb.settingKey == key then return cb end end end
+local function toggle(key, v) local cb = checkbox(key); cb._checked = v; cb._scripts.OnClick(cb) end
+check(L.preview ~= nil, "options have a preview button")
+
+-- Preview follows the alert options
+local Alert = MetBeforeAlert
+local function previewNames()
+  L.preview._scripts.OnClick()
+  local names = {}
+  for _, r in ipairs(Alert.rows) do if r:IsShown() then names[#names + 1] = r.name:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end end
+  return table.concat(names, ",")
+end
+Alert:Hide()
+check(previewNames() == "Thrallito,Jainita", "preview shows avoid + cool by default")
+toggle("alertBad", false)
+check(previewNames() == "Jainita", "preview without avoid alerts")
+toggle("alertNeutral", true)
+check(previewNames() == "Jainita,Anduinito", "preview with neutral alerts")
+toggle("alertGood", false); toggle("alertNeutral", false)
+Alert:Hide()
+previewNames()
+check(not Alert:IsShown(), "preview with every alert off shows nothing")
+
+-- Group alerts respect the toggles
+UNITS.party1, UNITS.party2, UNITS.party3 = nil, nil, nil
+fire("GROUP_ROSTER_UPDATE"); RUN_TIMERS()
+UNITS.party1 = { name = "Thrallito", level = 22, class = "WARRIOR" }
+SOUNDS = {}
+fire("GROUP_ROSTER_UPDATE"); RUN_TIMERS()
+check(#SOUNDS == 0, "no group alert when avoid alerts are off")
+toggle("alertGood", true); toggle("alertBad", true)
+
+toggle("sound", false)
 check(MetBeforeDB.settings.sound == false, "sound checkbox saves the setting")
 
 -- Delete

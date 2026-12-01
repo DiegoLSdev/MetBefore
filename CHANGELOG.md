@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+- New options to turn group alerts on or off for Cool and Avoid players (Neutral was already optional).
+- New **Preview alert** button in the options; it shows the alert as it will look with your current options.
+- `/mb test` (or `/mb preview`) now follows your alert options too.
+
 ## 1.0.0
 - Player list with a status (cool / avoid / neutral) and a note, shared across all your characters.
 - On-screen, chat and sound alert when someone from your list joins your group.

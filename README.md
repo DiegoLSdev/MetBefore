@@ -17,6 +17,7 @@ No need to add anyone as a friend, and no more friend lists full of people you c
 - **Recent.** Keeps the last 60 people you grouped with, so you can save someone even after they've left.
 - **Whisper alert.** If someone from your list whispers you, you get a reminder (once per session).
 - **Encounter count.** "You've met 3 times · Last time: 22/11/2026 (Blackrock Depths)".
+- **Alert options.** At the bottom of the `/mb` window you choose which group alerts you get (Cool, Avoid, Neutral), plus sound, tooltip note and whisper alerts. The **Preview alert** button shows exactly what the alert will look like with those options.
 - Your list is **shared across all your characters** and **private**: nobody in the group knows you saved them.
 
 ## Commands
@@ -29,7 +30,7 @@ No need to add anyone as a friend, and no more friend lists full of people you c
 | `/mb - Name note` | Save as avoid right away |
 | `/mb del Name` | Delete |
 | `/mb check` | Check your current group |
-| `/mb test` | Show a sample alert |
+| `/mb test` | Preview the group alert with your current options |
 | `/mb reset pos` | Move the alert back to its default place |
 | `/mb Name` | Print what you have on that player |
 
