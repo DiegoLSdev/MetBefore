@@ -20,7 +20,7 @@ local function addLines(tooltip)
     if tooltip.metBeforeKey == e and tooltip:IsShown() and tooltip.metBeforeDone then return end
 
     local s = MB.STATUS[e.status] or MB.STATUS.neutral
-    tooltip:AddLine("|TInterface\\Icons\\INV_Misc_Book_09:14:14:0:0|t MetBefore: " .. MB:StatusColored(s.label, e.status))
+    tooltip:AddLine("MetBefore: |T" .. s.icon .. ":14:14|t " .. MB:StatusColored(s.label, e.status))
     if e.note and e.note ~= "" then
         tooltip:AddLine(e.note, 1, 1, 1, true)
     end

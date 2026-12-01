@@ -6,23 +6,51 @@ local MB = {}
 ns.MB = MB
 _G.MetBefore = MB -- public access (for macros or other addons)
 
-MB.version = "1.2.0"
+MB.version = "1.3.0"
 
+-- rank: lower = more important (sorted first, sets the alert border and sound)
+-- warn: plays the raid warning sound instead of the softer one
+-- crop: icon texture coordinates (WoW spell icons have a border worth trimming)
 MB.STATUS = {
-    good    = { hex = "ff33dd55", r = 0.20, g = 0.87, b = 0.33, label = L.GOOD,
-                icon = "Interface\\RaidFrame\\ReadyCheck-Ready" },
-    bad     = { hex = "ffff4444", r = 1.00, g = 0.27, b = 0.27, label = L.BAD,
-                icon = "Interface\\RaidFrame\\ReadyCheck-NotReady" },
-    neutral = { hex = "ffbbbbbb", r = 0.73, g = 0.73, b = 0.73, label = L.NEUTRAL,
-                icon = "Interface\\RaidFrame\\ReadyCheck-Waiting" },
+    good    = { hex = "ff33dd55", r = 0.20, g = 0.87, b = 0.33, label = L.GOOD, rank = 4,
+                icon = "Interface\\RaidFrame\\ReadyCheck-Ready", setting = "alertGood" },
+    bad     = { hex = "ffff4444", r = 1.00, g = 0.27, b = 0.27, label = L.BAD, rank = 2, warn = true,
+                icon = "Interface\\RaidFrame\\ReadyCheck-NotReady", setting = "alertBad" },
+    abusive = { hex = "ffc77dff", r = 0.78, g = 0.49, b = 1.00, label = L.ABUSIVE, rank = 1, warn = true,
+                icon = "Interface\\AddOns\\MetBefore\\Media\\Abusive", setting = "alertAbusive" },
+    revenge = { hex = "ffff9933", r = 1.00, g = 0.60, b = 0.20, label = L.REVENGE, rank = 3,
+                icon = "Interface\\Icons\\Ability_Warrior_Revenge", crop = { 0.08, 0.92, 0.08, 0.92 },
+                setting = "alertRevenge" },
+    neutral = { hex = "ffbbbbbb", r = 0.73, g = 0.73, b = 0.73, label = L.NEUTRAL, rank = 5,
+                icon = "Interface\\RaidFrame\\ReadyCheck-Waiting", setting = "alertNeutral" },
 }
-MB.STATUS_ORDER = { "good", "bad", "neutral" }
+MB.STATUS_ORDER = { "good", "bad", "revenge", "abusive", "neutral" }
+
+-- Puts a status icon on a texture
+function MB:SetStatusIcon(tex, status)
+    local s = self.STATUS[status] or self.STATUS.neutral
+    tex:SetTexture(s.icon)
+    if s.crop then tex:SetTexCoord(s.crop[1], s.crop[2], s.crop[3], s.crop[4]) else tex:SetTexCoord(0, 1, 0, 1) end
+    tex:Show()
+end
+
+-- The most important status in a list of entries (for the alert border and sound)
+function MB:WorstStatus(entries)
+    local worst = "neutral"
+    for _, e in ipairs(entries) do
+        local s = self.STATUS[e.status]
+        if s and s.rank < self.STATUS[worst].rank then worst = e.status end
+    end
+    return worst
+end
 
 local DEFAULTS = {
     sound = true,
     tooltip = true,
     alertGood = true,
     alertBad = true,
+    alertRevenge = true,
+    alertAbusive = true,
     alertNeutral = false,
     whisper = true,
 }
@@ -270,13 +298,14 @@ function MB:Delete(key)
     end
 end
 
+-- total, and a table status -> count
 function MB:Counts()
-    local total, good, bad = 0, 0, 0
+    local total, by = 0, {}
     for _, e in pairs(self.db.players) do
         total = total + 1
-        if e.status == "good" then good = good + 1 elseif e.status == "bad" then bad = bad + 1 end
+        by[e.status] = (by[e.status] or 0) + 1
     end
-    return total, good, bad
+    return total, by
 end
 
 -- Tells the windows that something changed
@@ -318,10 +347,8 @@ end
 MB.inGroup = {}   -- key -> true for whoever is already in the current group (no repeated alerts)
 
 local function shouldAlert(self, e)
-    local s = self.db.settings
-    if e.status == "good" then return s.alertGood end
-    if e.status == "bad" then return s.alertBad end
-    return s.alertNeutral
+    local st = self.STATUS[e.status] or self.STATUS.neutral
+    return self.db.settings[st.setting] and true or false
 end
 
 function MB:GroupUnits()
@@ -394,11 +421,11 @@ function MB:ScanGroup(force, quiet)
     return found
 end
 
--- "avoid" first, then "cool", then by name
+-- most important status first (abusive, avoid, revenge, cool, neutral), then by name
 function MB:SortEntries(list)
-    local rank = { bad = 1, good = 2, neutral = 3 }
     table.sort(list, function(a, b)
-        local ra, rb = rank[a.status] or 3, rank[b.status] or 3
+        local ra = (self.STATUS[a.status] or self.STATUS.neutral).rank
+        local rb = (self.STATUS[b.status] or self.STATUS.neutral).rank
         if ra ~= rb then return ra < rb end
         return a.name < b.name
     end)
@@ -412,14 +439,10 @@ end
 
 -- sections: list of { header = "text" or nil, faction = "Alliance" | "Horde" | nil, entries = { ... } }
 function MB:NotifySections(title, sections, extraLine)
-    local worst = "neutral"
+    local all = {}
     for _, sec in ipairs(sections) do
         for _, e in ipairs(sec.entries) do
-            if e.status == "bad" then
-                worst = "bad"
-            elseif e.status == "good" and worst ~= "bad" then
-                worst = "good"
-            end
+            all[#all + 1] = e
             local s = self.STATUS[e.status] or self.STATUS.neutral
             local note = (e.note and e.note ~= "") and e.note or L.NO_NOTE
             local prefix = sec.header and (title .. " " .. sec.header .. ":") or title
@@ -430,8 +453,11 @@ function MB:NotifySections(title, sections, extraLine)
     if ns.Alert then ns.Alert:ShowSections(title, sections, extraLine) end
     if self.db.settings.sound and PlaySound then
         local kit = SOUNDKIT or {}
-        if worst == "bad" then
+        local worst = self:WorstStatus(all)
+        if self.STATUS[worst].warn then
             PlaySound(kit.RAID_WARNING or 8959, "Master")
+        elseif worst == "revenge" and kit.PVP_THROUGH_QUEUE then
+            PlaySound(kit.PVP_THROUGH_QUEUE, "Master") -- battle horn
         else
             PlaySound(kit.READY_CHECK or 8960, "Master")
         end
@@ -617,13 +643,18 @@ end
 -- Shows a sample group alert using your current alert options
 function MB:Preview()
     local realm = self:GetMyRealm()
+    local day = 86400
     local samples = {
-        { name = "Thrallito", realm = realm, status = "bad", class = "WARRIOR", level = 23,
-          note = L.TEST_NOTE_BAD, met = 2, lastSeen = time() - 86400 * 3 },
-        { name = "Jainita", realm = realm, status = "good", class = "MAGE", level = 24,
-          note = L.TEST_NOTE_GOOD, met = 1, lastSeen = time() - 86400 * 9, remindLevel = 25 },
-        { name = "Anduinito", realm = realm, status = "neutral", class = "PRIEST", level = 22,
-          note = L.TEST_NOTE_NEUTRAL, met = 1, lastSeen = time() - 86400 },
+        { name = "Skreevix", realm = realm, status = "abusive", class = "ROGUE", level = 26,
+          note = L.TEST_NOTE_ABUSIVE, met = 3, lastSeen = time() - day * 2 },
+        { name = "Draknor", realm = realm, status = "bad", class = "WARRIOR", level = 23,
+          note = L.TEST_NOTE_BAD, met = 2, lastSeen = time() - day * 3 },
+        { name = "Vaelith", realm = realm, status = "revenge", class = "ROGUE", level = 27,
+          note = L.TEST_NOTE_REVENGE, met = 4, lastSeen = time() - day },
+        { name = "Liora", realm = realm, status = "good", class = "PRIEST", level = 24,
+          note = L.TEST_NOTE_GOOD, met = 1, lastSeen = time() - day * 9, remindLevel = 25 },
+        { name = "Bramwick", realm = realm, status = "neutral", class = "HUNTER", level = 22,
+          note = L.TEST_NOTE_NEUTRAL, met = 1, lastSeen = time() - day },
     }
     local shown = {}
     for _, e in ipairs(samples) do
@@ -641,17 +672,22 @@ function MB:PreviewBattleground()
     local realm = self:GetMyRealm()
     local mine = self:MyFaction() or "Alliance"
     local other = self:OtherFaction(mine)
+    local day = 86400
     local allies = {
-        { name = "Jainita", realm = realm, status = "good", class = "MAGE", level = 24, faction = mine,
-          note = L.TEST_NOTE_GOOD, met = 1, lastSeen = time() - 86400 * 9 },
-        { name = "Anduinito", realm = realm, status = "neutral", class = "PRIEST", level = 22, faction = mine,
-          note = L.TEST_NOTE_NEUTRAL, met = 1, lastSeen = time() - 86400 },
+        { name = "Liora", realm = realm, status = "good", class = "PRIEST", level = 24, faction = mine,
+          note = L.TEST_NOTE_GOOD, met = 1, lastSeen = time() - day * 9 },
+        { name = "Torvald", realm = realm, status = "good", class = "PALADIN", level = 25, faction = mine,
+          note = L.TEST_NOTE_SAVED, met = 2, lastSeen = time() - day * 4 },
+        { name = "Fenwick", realm = realm, status = "bad", class = "HUNTER", level = 25, faction = mine,
+          note = L.TEST_NOTE_BG_BAD, met = 2, lastSeen = time() - day * 5 },
     }
     local enemies = {
-        { name = "Thrallito", realm = realm, status = "bad", class = "WARRIOR", level = 23, faction = other,
-          note = L.TEST_NOTE_BAD, met = 2, lastSeen = time() - 86400 * 3 },
-        { name = "Saurfangito", realm = realm, status = "good", class = "WARRIOR", level = 25, faction = other,
-          note = L.TEST_NOTE_ENEMY_GOOD, met = 3, lastSeen = time() - 86400 * 2 },
+        { name = "Vaelith", realm = realm, status = "revenge", class = "ROGUE", level = 27, faction = other,
+          note = L.TEST_NOTE_REVENGE, met = 4, lastSeen = time() - day },
+        { name = "Skreevix", realm = realm, status = "abusive", class = "ROGUE", level = 26, faction = other,
+          note = L.TEST_NOTE_ABUSIVE, met = 3, lastSeen = time() - day * 2 },
+        { name = "Ashgar", realm = realm, status = "good", class = "SHAMAN", level = 25, faction = other,
+          note = L.TEST_NOTE_ENEMY_GOOD, met = 3, lastSeen = time() - day * 2 },
     }
     local team, enemy = {}, {}
     for _, e in ipairs(allies) do if shouldAlert(self, e) then team[#team + 1] = e end end
@@ -688,6 +724,10 @@ function MB:Slash(msg)
         self:QuickSave("good", rest)
     elseif cmd == "-" or cmd == "bad" or cmd == "avoid" then
         self:QuickSave("bad", rest)
+    elseif cmd == "revenge" or cmd == "rev" then
+        self:QuickSave("revenge", rest)
+    elseif cmd == "abusive" or cmd == "rat" then
+        self:QuickSave("abusive", rest)
     elseif cmd == "del" or cmd == "delete" or cmd == "remove" then
         local key = self:Normalize(rest ~= "" and rest or (self:TargetName() or ""))
         if not (key and self:Delete(key)) then

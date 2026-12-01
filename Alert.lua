@@ -159,7 +159,7 @@ end
 
 local function fillRow(row, e, y)
     local s = MB.STATUS[e.status] or MB.STATUS.neutral
-    row.icon:SetTexture(s.icon)
+    MB:SetStatusIcon(row.icon, e.status)
     row.name:ClearAllPoints()
     if MB:SetFactionIcon(row.faction, e.faction) then
         row.name:SetPoint("LEFT", row.faction, "RIGHT", 4, 0)
@@ -185,16 +185,11 @@ function Alert:ShowSections(title, sections, extraLine)
     frame.title:SetText(L.ALERT_TITLE)
     frame.header:SetText(title or "")
 
-    local worst = "neutral"
+    local all = {}
     for _, sec in ipairs(sections) do
-        for _, e in ipairs(sec.entries) do
-            if e.status == "bad" then
-                worst = "bad"
-            elseif e.status == "good" and worst ~= "bad" then
-                worst = "good"
-            end
-        end
+        for _, e in ipairs(sec.entries) do all[#all + 1] = e end
     end
+    local worst = MB:WorstStatus(all)
     local c = MB.STATUS[worst]
     if frame.SetBackdropBorderColor then frame:SetBackdropBorderColor(c.r, c.g, c.b, 1) end
 
@@ -243,7 +238,7 @@ function Alert:ShowSections(title, sections, extraLine)
 
     frame:SetHeight(-y + 4)
     frame:SetAlpha(1)
-    frame.remaining = (worst == "bad") and (SHOW_SECONDS + 10) or SHOW_SECONDS
+    frame.remaining = MB.STATUS[worst].warn and (SHOW_SECONDS + 10) or SHOW_SECONDS
     frame:Show()
 end
 

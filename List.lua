@@ -6,7 +6,7 @@ local MB = ns.MB
 local List = {}
 ns.List = List
 
-local WIDTH, HEIGHT = 620, 480
+local WIDTH, HEIGHT = 680, 490
 local ROW_H = { people = 38, recent = 26 }
 local BT = BackdropTemplateMixin and "BackdropTemplate" or nil
 
@@ -144,7 +144,7 @@ local function fillPeopleRow(row, item, i)
     local s = MB.STATUS[e.status] or MB.STATUS.neutral
     row.entry = e
     row:SetHeight(ROW_H.people)
-    row.icon:SetTexture(s.icon)
+    MB:SetStatusIcon(row.icon, e.status)
     row.icon:ClearAllPoints()
     row.icon:SetPoint("TOPLEFT", 6, -4)
     MB:SetFactionIcon(row.faction, e.faction)
@@ -165,8 +165,7 @@ local function fillRecentRow(row, r, i)
     row.icon:ClearAllPoints()
     row.icon:SetPoint("LEFT", 6, 0)
     if saved then
-        row.icon:SetTexture((MB.STATUS[saved.status] or MB.STATUS.neutral).icon)
-        row.icon:Show()
+        MB:SetStatusIcon(row.icon, saved.status)
     else
         row.icon:SetTexture(nil)
     end
@@ -277,7 +276,7 @@ local function build()
 
     -- Search box
     local search = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
-    search:SetSize(170, 22)
+    search:SetSize(140, 22)
     search:SetPoint("TOPLEFT", 28, -48)
     search:SetAutoFocus(false)
     search.placeholder = search:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -295,9 +294,11 @@ local function build()
     -- Filters
     frame.filters = {}
     local prev = search
-    for _, key in ipairs({ "all", "good", "bad", "neutral" }) do
+    local filterKeys = { "all" }
+    for _, k in ipairs(MB.STATUS_ORDER) do filterKeys[#filterKeys + 1] = k end
+    for _, key in ipairs(filterKeys) do
         local text = key == "all" and L.FILTER_ALL or MB:StatusColored(MB.STATUS[key].label, key)
-        local b = makeButton(frame, text, key == "all" and 66 or 80)
+        local b = makeButton(frame, text, key == "all" and 56 or 80)
         b:SetPoint("LEFT", prev, "RIGHT", prev == search and 12 or 4, 0)
         b:SetScript("OnClick", function() state.filter = key; List:Refresh() end)
         frame.filters[key] = b
@@ -336,15 +337,22 @@ local function build()
     frame.count = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     frame.count:SetPoint("BOTTOMRIGHT", -26, 72)
 
-    -- Row 1: which group alerts to show. Row 2: other options.
+    -- Row 1: which statuses trigger an alert. Row 2: other options + preview buttons.
     frame.checks = {}
+    local alertLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    alertLabel:SetPoint("BOTTOMLEFT", 24, 49)
+    alertLabel:SetText(L.OPT_ALERT_WHEN)
+    local statusOpts = {}
+    for _, k in ipairs(MB.STATUS_ORDER) do
+        statusOpts[#statusOpts + 1] = { MB:StatusColored(MB.STATUS[k].label, k), MB.STATUS[k].setting }
+    end
     local rows = {
-        { y = 44, opts = { { L.OPT_GOOD, "alertGood" }, { L.OPT_BAD, "alertBad" } } },
-        { y = 20, opts = { { L.OPT_NEUTRAL, "alertNeutral" }, { L.OPT_SOUND, "sound" },
-                           { L.OPT_TOOLTIP, "tooltip" }, { L.OPT_WHISPER, "whisper" } } },
+        { y = 44, x = 30 + math.max(110, alertLabel:GetStringWidth() or 110), opts = statusOpts },
+        { y = 18, x = 20, opts = { { L.OPT_SOUND, "sound" }, { L.OPT_TOOLTIP, "tooltip" },
+                                   { L.OPT_WHISPER, "whisper" } } },
     }
     for _, r in ipairs(rows) do
-        local x = 20
+        local x = r.x
         for _, o in ipairs(r.opts) do
             local cb = makeCheck(frame, o[1], o[2])
             cb:SetPoint("BOTTOMLEFT", x, r.y)
@@ -354,7 +362,7 @@ local function build()
     end
 
     local preview = makeButton(frame, L.PREVIEW, 120)
-    preview:SetPoint("BOTTOMRIGHT", -22, 44)
+    preview:SetPoint("BOTTOMRIGHT", -22, 18)
     preview:SetScript("OnClick", function() MB:Preview() end)
     frame.preview = preview
 
@@ -403,8 +411,12 @@ function List:Refresh()
         frame.empty:Hide()
     end
 
-    local total, good, bad = MB:Counts()
-    frame.count:SetText(string.format(L.COUNT, total, good, bad))
+    local total, by = MB:Counts()
+    local parts = { string.format(L.COUNT, total) }
+    for _, k in ipairs(MB.STATUS_ORDER) do
+        if (by[k] or 0) > 0 then parts[#parts + 1] = MB:StatusColored(by[k] .. " " .. MB.STATUS[k].label, k) end
+    end
+    frame.count:SetText(table.concat(parts, "  ·  "))
     for _, cb in ipairs(frame.checks) do cb:SetChecked(MB.db.settings[cb.settingKey] and true or false) end
 end
 

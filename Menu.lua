@@ -43,8 +43,13 @@ local function addModern()
             root:CreateTitle("MetBefore")
             root:CreateButton(e and L.MENU_EDIT or L.MENU_ADD, function() MB:OpenEditor(full) end)
             if not e then
-                root:CreateButton(MB:StatusColored("+ " .. L.GOOD, "good"), function() MB:OpenEditor(full, "good") end)
-                root:CreateButton(MB:StatusColored("- " .. L.BAD, "bad"), function() MB:OpenEditor(full, "bad") end)
+                for _, key in ipairs(MB.STATUS_ORDER) do
+                    if key ~= "neutral" then
+                        local st = MB.STATUS[key]
+                        local icon = "|T" .. st.icon .. ":14:14|t "
+                        root:CreateButton(icon .. MB:StatusColored(st.label, key), function() MB:OpenEditor(full, key) end)
+                    end
+                end
             end
         end)
     end

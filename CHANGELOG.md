@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0
+- Two new statuses: **Revenge** (WoW's Revenge icon) and **Abusive** (a rat icon that ships with the addon in `Media/`).
+- Alerts list the most important first: Abusive → Avoid → Revenge → Cool → Neutral. Abusive plays the raid warning, Revenge a battle horn when the client has it.
+- One alert checkbox per status in the options, and filter buttons for every status in the list.
+- Right-click menu offers every status directly.
+- `/mb revenge Name note` and `/mb rat Name note`.
+- New previews with invented players and notes.
+- Repo banner (`docs/banner.png`, source in `docs/banner.html`).
+
 ## 1.2.0
 - Battlegrounds: the alert is split into **Your team** and **Enemy team**, with the Alliance / Horde crest, using the battleground scoreboard. Players who join later are alerted as they appear.
 - Each saved player now stores their faction (Alliance / Horde), picked up automatically from groups, the scoreboard and the tooltip, or set by hand in the editor.

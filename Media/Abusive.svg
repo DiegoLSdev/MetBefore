@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="bg" cx="40%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#9b4de0"/>
+      <stop offset="1" stop-color="#3d1070"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="29" fill="url(#bg)" stroke="#e7c6ff" stroke-width="3"/>
+  <g fill="#ddd6e8">
+    <!-- long thin tail -->
+    <path d="M16 40 C 7 40, 5 49, 11 52 C 17 55, 23 50, 30 52" fill="none" stroke="#ddd6e8" stroke-width="2" stroke-linecap="round"/>
+    <!-- hunched body -->
+    <path d="M14 40 C 13 31, 21 26, 31 27 C 37 27.5, 41 30, 43 33 L 44 43 C 36 45, 22 45, 14 40 Z"/>
+    <!-- long snout -->
+    <path d="M38 29 C 45 28, 51 31, 57.5 37.5 C 52 40, 45 42, 39 43 Z"/>
+    <!-- legs -->
+    <path d="M21 43 L19.5 47.5 M36 43 L37.5 47.5" fill="none" stroke="#ddd6e8" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+  <!-- ear -->
+  <circle cx="40.5" cy="28" r="4.2" fill="#ddd6e8"/>
+  <circle cx="40.5" cy="28" r="2.1" fill="#d97aa8"/>
+  <!-- mean red eye + nose -->
+  <circle cx="47.5" cy="33.3" r="1.8" fill="#ff2a2a"/>
+  <circle cx="57.4" cy="37.6" r="1.5" fill="#d9658f"/>
+  <!-- whiskers -->
+  <path d="M53 39.5 L59.5 42 M53 38.6 L60 39" stroke="#ddd6e8" stroke-width="0.8" stroke-linecap="round"/>
+</svg>

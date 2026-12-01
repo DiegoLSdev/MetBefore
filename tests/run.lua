@@ -96,7 +96,7 @@ MENU_HOOKS.MENU_UNIT_PARTY(nil, root, { unit = "party1" })
 check(#items == 2, "menu: edit note for a saved player")
 items = {}
 MENU_HOOKS.MENU_UNIT_PLAYER(nil, root, { name = "Newbie", server = nil })
-check(#items == 4, "menu: add / cool / avoid for a new player")
+check(#items == 6, "menu: add + cool / avoid / revenge / abusive for a new player")
 items.fn()
 check(MetBeforeEditor:IsShown() and MetBeforeEditor.nameBox:GetText() == "Newbie", "menu opens the editor with the name")
 items = {}
@@ -149,12 +149,12 @@ local function previewNames()
   return table.concat(names, ",")
 end
 Alert:Hide()
-check(previewNames() == "Thrallito,Jainita", "preview shows avoid + cool by default")
+check(previewNames() == "Skreevix,Draknor,Vaelith,Liora", "preview shows abusive, avoid, revenge, cool by default (in that order)")
 toggle("alertBad", false)
-check(previewNames() == "Jainita", "preview without avoid alerts")
+check(previewNames() == "Skreevix,Vaelith,Liora", "preview without avoid alerts")
 toggle("alertNeutral", true)
-check(previewNames() == "Jainita,Anduinito", "preview with neutral alerts")
-toggle("alertGood", false); toggle("alertNeutral", false)
+check(previewNames() == "Skreevix,Vaelith,Liora,Bramwick", "preview with neutral alerts")
+toggle("alertGood", false); toggle("alertNeutral", false); toggle("alertRevenge", false); toggle("alertAbusive", false)
 Alert:Hide()
 previewNames()
 check(not Alert:IsShown(), "preview with every alert off shows nothing")
@@ -166,7 +166,7 @@ UNITS.party1 = { name = "Thrallito", level = 22, class = "WARRIOR" }
 SOUNDS = {}
 fire("GROUP_ROSTER_UPDATE"); RUN_TIMERS()
 check(#SOUNDS == 0, "no group alert when avoid alerts are off")
-toggle("alertGood", true); toggle("alertBad", true)
+toggle("alertGood", true); toggle("alertBad", true); toggle("alertRevenge", true); toggle("alertAbusive", true)
 
 toggle("sound", false)
 check(MetBeforeDB.settings.sound == false, "sound checkbox saves the setting")
@@ -223,10 +223,10 @@ check(not MB.bgActive, "leaving the battleground stops watching")
 -- BG preview follows the options
 Alert:Hide()
 L.previewBG._scripts.OnClick()
-check(alertText() == "#Enemy team,#Your team,Jainita,Thrallito,Saurfangito", "BG preview: cool ally, avoid + cool enemy")
+check(alertText() == "#Enemy team,#Your team,Fenwick,Liora,Torvald,Skreevix,Vaelith,Ashgar", "BG preview: both teams, most important first")
 toggle("alertGood", false)
 L.previewBG._scripts.OnClick()
-check(alertText() == "#Enemy team,Thrallito", "BG preview without cool alerts")
+check(alertText() == "#Enemy team,#Your team,Fenwick,Skreevix,Vaelith", "BG preview without cool alerts")
 toggle("alertGood", true)
 
 -- Faction filter in the list
@@ -245,6 +245,28 @@ check(MetBeforeEditor.faction == nil, "editor: unknown faction for a never-seen 
 MetBeforeEditor.factionButtons.Horde._scripts.OnClick()
 MetBeforeEditor.levelBox._scripts.OnEnterPressed()
 check(MB:GetByName("Newbro").faction == "Horde", "editor saves the chosen faction")
+
+-- New statuses: revenge and abusive
+SlashCmdList.METBEFORE("revenge Gankzor ganked me at the flight master")
+SlashCmdList.METBEFORE("rat Ratface camps lowbies")
+check(MB:GetByName("Gankzor").status == "revenge" and MB:GetByName("Ratface").status == "abusive", "/mb revenge and /mb rat")
+local by = select(2, MB:Counts())
+check(by.revenge == 1 and by.abusive == 1, "counts per status")
+check(MB:WorstStatus({ MB:GetByName("Gankzor"), MB:GetByName("Ratface"), MB:GetByName("Jainita") }) == "abusive", "abusive is the most important status")
+check(MB.STATUS.abusive.icon:find("Media\\Abusive") and MB.STATUS.revenge.icon:find("Ability_Warrior_Revenge"), "status icons: rat and Revenge")
+L.filters.abusive._scripts.OnClick(); shown = 0; for _, r in ipairs(L.rows) do if r:IsShown() then shown = shown + 1 end end
+check(shown == 1, "abusive filter")
+L.filters.all._scripts.OnClick()
+MB:OpenEditor("Gankzor")
+check(MetBeforeEditor.status == "revenge", "editor opens with revenge selected")
+MetBeforeEditor.statusButtons.abusive._scripts.OnClick()
+MetBeforeEditor.levelBox._scripts.OnEnterPressed()
+check(MB:GetByName("Gankzor").status == "abusive", "editor saves abusive")
+SOUNDS = {}; MetBeforeDB.settings.sound = true
+UNITS.party1 = { name = "Gankzor", level = 30, class = "ROGUE" }
+fire("GROUP_ROSTER_UPDATE"); RUN_TIMERS()
+check(SOUNDS[1] == 8959, "abusive plays the raid warning")
+UNITS.party1 = nil; fire("GROUP_ROSTER_UPDATE"); RUN_TIMERS()
 
 -- Delete
 SlashCmdList.METBEFORE("del Newbro")

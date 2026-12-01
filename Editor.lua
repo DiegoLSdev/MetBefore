@@ -31,12 +31,13 @@ end
 local function setStatus(status)
     frame.status = status
     for key, btn in pairs(frame.statusButtons) do
+        -- every button keeps its icon; the chosen one is highlighted and fully opaque
         if key == status then
             btn:LockHighlight()
-            btn.check:Show()
+            btn.check:SetAlpha(1)
         else
             btn:UnlockHighlight()
-            btn.check:Hide()
+            btn.check:SetAlpha(0.35)
         end
     end
 end
@@ -76,7 +77,7 @@ end
 
 local function build()
     frame = CreateFrame("Frame", "MetBeforeEditor", UIParent, BT)
-    frame:SetSize(360, 392)
+    frame:SetSize(360, 420)
     frame:SetPoint("CENTER", 0, 80)
     frame:SetFrameStrata("DIALOG")
     frame:SetToplevel(true)
@@ -113,20 +114,25 @@ local function build()
     -- Status
     local statusLabel = label(frame, L.EDITOR_STATUS, nameBox, -6, -10)
     frame.statusButtons = {}
-    local prev
-    for _, key in ipairs(MB.STATUS_ORDER) do
+    local prev, rowStart
+    for i, key in ipairs(MB.STATUS_ORDER) do
         local s = MB.STATUS[key]
         local btn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
         btn:SetSize(100, 24)
-        if prev then
-            btn:SetPoint("LEFT", prev, "RIGHT", 6, 0)
-        else
+        if i == 1 then
             btn:SetPoint("TOPLEFT", statusLabel, "BOTTOMLEFT", 0, -4)
+            rowStart = btn
+        elseif (i - 1) % 3 == 0 then
+            -- three buttons per row
+            btn:SetPoint("TOPLEFT", rowStart, "BOTTOMLEFT", 0, -4)
+            rowStart = btn
+        else
+            btn:SetPoint("LEFT", prev, "RIGHT", 6, 0)
         end
-        btn:SetText(MB:StatusColored(s.label, key))
+        btn:SetText("   " .. MB:StatusColored(s.label, key))
         btn.check = btn:CreateTexture(nil, "OVERLAY")
-        btn.check:SetTexture(s.icon)
-        btn.check:SetSize(14, 14)
+        MB:SetStatusIcon(btn.check, key)
+        btn.check:SetSize(16, 16)
         btn.check:SetPoint("LEFT", 6, 0)
         btn:SetScript("OnClick", function() setStatus(key) end)
         frame.statusButtons[key] = btn
@@ -134,7 +140,7 @@ local function build()
     end
 
     -- Note (multi-line)
-    local noteLabel = label(frame, L.EDITOR_NOTE, frame.statusButtons.good, 0, -10)
+    local noteLabel = label(frame, L.EDITOR_NOTE, rowStart, 0, -10)
     local noteBg = CreateFrame("Frame", nil, frame, BT)
     noteBg:SetSize(312, 80)
     noteBg:SetPoint("TOPLEFT", noteLabel, "BOTTOMLEFT", 0, -4)
