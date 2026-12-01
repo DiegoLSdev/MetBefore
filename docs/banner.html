@@ -18,27 +18,53 @@
   .l1 { left: 70px; width: 470px; color: #8d93a0; }
   .l2 { left: 660px; width: 560px; color: #f5c518; }
 
-  /* ---------- friends list, without MetBefore ---------- */
-  .friends {
-    position: absolute; left: 70px; top: 166px; width: 470px; height: 372px;
-    background: rgba(8, 10, 16, 0.62); border-radius: 4px;
-    border: 1px solid rgba(255,255,255,0.08);
-    padding: 10px 14px; overflow: hidden;
+  /* ---------- default Friends List window, without MetBefore ---------- */
+  .wf {
+    position: absolute; left: 92px; top: 172px; width: 430px; height: 336px;
+    background: linear-gradient(#17171b, #0c0c0f);
+    border: 3px solid #5d5d62; border-radius: 7px;
+    box-shadow: inset 0 0 0 1px #2a2a2e, inset 0 0 0 2px #8a7a4a, 0 18px 40px rgba(0,0,0,0.5);
     text-shadow: 1px 1px 0 #000;
   }
-  .ftitle { font-size: 14px; color: #ffd100; margin-bottom: 8px; display: flex; justify-content: space-between; }
-  .ftitle span { color: #8d93a0; font-size: 12.5px; }
-  .fr { display: grid; grid-template-columns: 1fr 120px; height: 29px; align-items: center; padding: 0 6px;
-        border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13.5px; color: #9a9a9a; }
-  .fr:nth-child(odd) { background: rgba(255,255,255,0.025); }
-  .fr .z { font-size: 12px; color: #6f747d; text-align: right; }
-  .fr .q { color: #6f747d; font-style: italic; font-size: 12px; margin-left: 8px; }
-  .thought {
-    position: absolute; left: 262px; top: 462px; padding: 9px 16px; white-space: nowrap;
-    background: #f3f0e6; color: #2a2a2a; border-radius: 16px; font-size: 13px; line-height: 18px; text-shadow: none;
-    box-shadow: 0 8px 22px rgba(0,0,0,0.45);
+  .portrait {
+    position: absolute; left: -22px; top: -20px; width: 62px; height: 62px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 38%, #5b6a85 0, #2c3446 55%, #151a24 100%);
+    border: 3px solid #8a7a4a; box-shadow: 0 0 0 2px #2a2a2e, 0 4px 10px rgba(0,0,0,0.6);
   }
-  .thought::after { content: ""; position: absolute; left: 40px; bottom: -10px; width: 14px; height: 14px;
+  .portrait::before { content: ""; position: absolute; left: 18px; top: 11px; width: 20px; height: 20px; border-radius: 50%; background: #aeb6c6; opacity: .85; }
+  .portrait::after  { content: ""; position: absolute; left: 11px; top: 33px; width: 34px; height: 18px; border-radius: 17px 17px 4px 4px; background: #aeb6c6; opacity: .85; }
+  .wtitle { height: 26px; line-height: 24px; text-align: center; font-size: 14px; color: #ffd100;
+            background: linear-gradient(#2b2b30, #1a1a1e); border-bottom: 1px solid #3a3a40; border-radius: 4px 4px 0 0; }
+  .wclose { position: absolute; right: 5px; top: 4px; width: 18px; height: 18px; border-radius: 4px;
+            background: linear-gradient(#a8241a, #6c1209); border: 1px solid #d4a64a; color: #ffd76a;
+            font-size: 11px; font-weight: 700; display: grid; place-items: center; text-shadow: none; }
+  .subtabs { display: flex; gap: 4px; padding: 8px 0 0 52px; }
+  .subtabs div { padding: 3px 16px 4px; font-size: 12.5px; color: #c8c8c8; border: 1px solid #3c3c42; border-bottom: none;
+                 border-radius: 5px 5px 0 0; background: #141418; }
+  .subtabs .on { color: #fff; background: linear-gradient(#34343a, #1c1c20); border-color: #6d6d73; }
+  .wcount { position: absolute; right: 12px; top: 36px; font-size: 12px; color: #c8c8c8; }
+  .flist { position: absolute; left: 10px; right: 26px; top: 58px; height: 216px; border: 1px solid #2c2c31;
+           background: rgba(0,0,0,0.35); overflow: hidden; }
+  .fe { height: 36px; padding: 3px 10px; border-bottom: 1px solid rgba(255,255,255,0.035); }
+  .fe .n { font-size: 13.5px; color: #8f8f8f; }
+  .fe .n i { color: #6c6c6c; font-style: normal; font-size: 12px; margin-left: 6px; }
+  .fe .d { font-size: 11.5px; color: #6c6c6c; margin-top: 1px; }
+  .fe.sel { background: linear-gradient(90deg, rgba(255,209,0,0.14), rgba(255,209,0,0.03)); }
+  .sbar { position: absolute; right: 8px; top: 58px; width: 14px; height: 216px; background: #111114; border: 1px solid #2c2c31; border-radius: 3px; }
+  .sbar::before { content: ""; position: absolute; left: 2px; top: 20px; width: 8px; height: 46px; border-radius: 3px; background: #4a4a50; }
+  .wbtns { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; justify-content: space-between; }
+  .rbtn { width: 196px; height: 24px; line-height: 22px; text-align: center; font-size: 12.5px; color: #ffd100;
+          background: linear-gradient(#9b1d14, #5a0d07); border: 1px solid #c79a3c; border-radius: 4px; }
+  .btabs { position: absolute; left: 104px; top: 508px; display: flex; gap: 3px; }
+  .btabs div { padding: 4px 16px 6px; font-size: 12.5px; color: #c8c8c8; background: linear-gradient(#1c1c20, #101013);
+               border: 2px solid #4d4d52; border-top: none; border-radius: 0 0 6px 6px; }
+  .btabs .on { color: #ffd100; background: linear-gradient(#26262b, #17171b); border-color: #8a7a4a; }
+  .thought {
+    position: absolute; left: 282px; top: 404px; padding: 9px 16px; white-space: nowrap;
+    background: #f3f0e6; color: #2a2a2a; border-radius: 16px; font-size: 13px; line-height: 18px; text-shadow: none;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.5);
+  }
+  .thought::after { content: ""; position: absolute; left: 40px; top: -9px; width: 12px; height: 12px;
                     background: #f3f0e6; border-radius: 50%; }
 
   /* ---------- MetBefore alert ---------- */
@@ -140,20 +166,23 @@
   <div class="col-label l1">WITHOUT</div>
   <div class="col-label l2">WITH METBEFORE</div>
 
-  <div class="friends">
-    <div class="ftitle">Friends <span>47 / 50</span></div>
-    <div class="fr"><div>Kelthas<span class="q">who?</span></div><div class="z">Offline</div></div>
-    <div class="fr"><div>Mirabel</div><div class="z">Offline</div></div>
-    <div class="fr"><div>Grosh<span class="q">dungeon guy?</span></div><div class="z">Offline</div></div>
-    <div class="fr"><div>Tavren</div><div class="z">Offline</div></div>
-    <div class="fr"><div>Ulrika</div><div class="z">Offline</div></div>
-    <div class="fr"><div>Zondar<span class="q">the rude one??</span></div><div class="z">Offline</div></div>
-    <div class="fr"><div>Pellam</div><div class="z">Offline</div></div>
-    <div class="fr"><div>Ysolde</div><div class="z">Offline</div></div>
-    <div class="fr"><div>Hargrim</div><div class="z">Offline</div></div>
-    <div class="fr"><div>Nimra</div><div class="z">Offline</div></div>
-    <div class="fr"><div>Orsk</div><div class="z">Offline</div></div>
+  <div class="wf">
+    <div class="portrait"></div>
+    <div class="wtitle">Friends List</div><div class="wclose">✕</div>
+    <div class="subtabs"><div class="on">Friends</div><div>Ignore</div></div>
+    <div class="wcount">47 / 50</div>
+    <div class="flist">
+      <div class="fe"><div class="n">Kelthas<i>Level 19 Warrior</i></div><div class="d">Offline · Last online 2 months</div></div>
+      <div class="fe sel"><div class="n">Mirabel<i>Level 23 Mage</i></div><div class="d">Offline · Last online 5 weeks</div></div>
+      <div class="fe"><div class="n">Grosh<i>Level 21 Shaman</i></div><div class="d">Offline · Last online 5 weeks</div></div>
+      <div class="fe"><div class="n">Tavren<i>Level 24 Hunter</i></div><div class="d">Offline · Last online 3 weeks</div></div>
+      <div class="fe"><div class="n">Ulrika<i>Level 22 Priest</i></div><div class="d">Offline · Last online 3 weeks</div></div>
+      <div class="fe"><div class="n">Zondar<i>Level 25 Rogue</i></div><div class="d">Offline · Last online 2 weeks</div></div>
+    </div>
+    <div class="sbar"></div>
+    <div class="wbtns"><div class="rbtn">Add Friend</div><div class="rbtn">Send Message</div></div>
   </div>
+  <div class="btabs"><div class="on">Friends</div><div>Who</div><div>Guild</div><div>Raid</div></div>
   <div class="thought">"I'll add you, we'll run it tomorrow!"<br><b>…who were all these people?</b></div>
 
   <svg class="arrow" width="70" height="40" viewBox="0 0 70 40">
