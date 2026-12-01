@@ -60,6 +60,17 @@ Tests run outside the game with Lua 5.1 and simple API stubs:
 lua5.1 tests/run.lua .
 ```
 
+## Feedback and contributing
+
+MetBefore is still young, and feedback from players helps a lot:
+
+- 🐞 **Found a bug?** Open a [bug report](../../issues/new?template=bug_report.yml) and include the output of `/mb check` and a screenshot of the alert.
+- 💡 **Have an idea?** Open a [feature request](../../issues/new?template=feature_request.yml).
+- 🌍 **Play in another language?** Help [translate it](../../issues/new?template=translation.yml), no coding needed.
+- 🔔 **Want to test new versions?** Click **Watch → Custom → Releases**.
+
+Want to write code? Read [CONTRIBUTING.md](CONTRIBUTING.md). Issues in English or Spanish are welcome.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
